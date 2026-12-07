@@ -1,138 +1,75 @@
-# Le Bureau des agents
+# 에이전트 사무실 (eDiscovery)
 
-**Tu dis ce que tu veux. Une équipe d'agents IA se met au travail sous tes yeux.**
+원하는 일을 말하면 진짜 Claude Code 에이전트 팀이 픽셀 아트 사무실에서 일하는 모습을 보여 주는 내부용 도구예요.
+eDiscovery(법적 보존, 수집, 검색, 내보내기) 업무에 맞춘 부서로 구성돼 있어요.
 
-Le Bureau des agents transforme Claude Code en petit jeu vidéo en pixel art. Max, le chef de projet, lit ta demande et appelle les bons
-spécialistes. Ils arrivent par la porte, s'installent à leur bureau, et chaque bulle montre ce qu'ils font vraiment, à cet instant.
-Ce ne sont pas des animations : chaque robot est un vrai agent Claude Code, qui travaille sur ton ordinateur, avec ton abonnement.
+[Le Bureau des agents](https://github.com/devlikemasta/bureau-des-agents)(MIT)를 바탕으로 한국어화, eDiscovery 부서, 새 UI를 적용했어요.
 
-![L'équipe au travail : cinq chercheurs fouillent internet en même temps, Max attend leurs rapports](docs/bureau-en-mission.gif)
+## 설치와 실행
 
-Gratuit, open source, et fait pour être amélioré par tout le monde.
-
----
-
-## L'installer en 2 minutes (sans savoir coder)
-
-1. Il te faut [Claude Code](https://claude.com/claude-code), installé et connecté à ton compte.
-2. Ouvre Claude Code et colle cette phrase :
-
-   ```
-   Installe et lance le Bureau des agents : https://github.com/devlikemasta/bureau-des-agents
-   ```
-
-3. Claude Code télécharge le bureau, l'installe et le lance. Le bureau s'ouvre dans ton navigateur, sur http://localhost:4848.
-
-Les fois suivantes, dis simplement à Claude Code « Relance le Bureau des agents ».
-
-> **Pour Claude Code** (si on t'a donné ce lien) :
-> 1. Vérifie que Node.js 22.18 ou plus récent est installé (`node -v`). Sinon, propose à la personne de l'installer depuis https://nodejs.org (version LTS).
-> 2. `git clone https://github.com/devlikemasta/bureau-des-agents.git` dans le dossier de son choix (par défaut : son dossier personnel), puis `cd bureau-des-agents` et `npm install`.
-> 3. Lance `npm start` **en arrière-plan** : c'est un petit serveur qui doit rester allumé. Il ouvre le navigateur tout seul sur http://localhost:4848.
-> 4. Dis à la personne que le bureau est prêt, qu'il tourne tant que la commande tourne, et qu'elle peut écrire sa première mission à Max.
-
-### À la main, si tu préfères
+필요한 것: [Node.js](https://nodejs.org) 22.18 이상, 로그인된 [Claude Code](https://claude.com/claude-code).
 
 ```bash
-git clone https://github.com/devlikemasta/bureau-des-agents.git
-cd bureau-des-agents
+git clone https://github.com/tkddnr924/agent-company-ediscovery.git
+cd agent-company-ediscovery
 npm install
 npm start
 ```
 
-Il te faut [Node.js](https://nodejs.org) 22.18 ou plus récent. Pour arrêter le bureau : `Ctrl + C` dans le terminal.
+브라우저에서 http://localhost:4848 이 열려요. 끄려면 터미널에서 `Ctrl + C`.
 
-## Ta première mission
+미션이 "Failed to authenticate"로 멈추면 Claude Code 로그인이 풀린 거예요. 터미널에서 `claude` → `/login`.
 
-Écris à Max, au clavier ou à la voix (🎙️). Quelques idées :
+## 부서
 
-- « Je lance ma marque de café. Analyse 5 concurrents, un agent par concurrent, compare leurs prix et fais-moi le site de lancement. »
-- « Fais ma veille IA de la semaine : les 5 nouveautés qui comptent pour un entrepreneur. »
-- « Écris-moi 3 posts LinkedIn sur mon activité. »
+| 부서 | 자리 | 하는 일 |
+|---|---|---|
+| Max (프로젝트 매니저) | 1 | 계획, 부서 배정, 진행 관리 |
+| Microsoft Purview | 1 | M365 eDiscovery, 보존, KQL 검색, 내보내기 |
+| Slack | 1 | 보존 정책, Legal Hold, Discovery API |
+| Google Workspace | 1 | Google Vault, 보존, 검색, 내보내기 |
+| 리서치 | 3 | 공식 문서, 규정, 사례 조사 |
+| 문서 작업 | 3 | 조사 파일을 근거로 Markdown 보고서 작성 |
+| 문서 검토 | 1 | 보고서와 조사 내용 대조, 누락·출처 검토 |
+| 코드 개발 | 3 | 스크립트, API 연동, 자동화 |
+| 코드 리뷰 | 3 | 버그, 보안, 데이터 무결성 검토 |
+| 보안 | 1 | 결과물의 개인정보, 실제 회사 정보, 비밀 키 검수 |
+| 기타 잡무 | 1 | 나머지 일 |
 
-Avant la première mission, remplis **« Le règlement du bureau »** (bouton dans le panneau de droite) : qui tu es, ce que fait ton
-entreprise. Max le lit avant chaque mission, et l'équipe travaille pour toi, pas pour n'importe qui.
+## 미션 진행 순서
 
-![Le bureau en fin de journée](docs/bureau-soir.jpg)
+1. 전문 부서가 조사해서 `조사-*.md`로 저장
+2. 문서 작업 부서가 조사 파일만 근거로 `보고서.md` 작성
+3. 문서 검토 부서가 검토(`검토-보고서.md`), 필요하면 수정
+4. 코드가 있으면 코드 리뷰
+5. 보안 부서가 모든 결과물 검수(`보안검수.md`), 통과한 것만 전달
 
-## Ce que tu peux faire dedans
+결과물은 `~/Documents/Bureau des agents/Missions/` 아래 미션 폴더에 Markdown으로 저장돼요.
 
-- **Cliquer sur tout.**
-  - Un robot : sa fiche, avec la mission que Max lui a donnée, chacune de ses actions et son rapport.
-  - Le tableau : le plan, qui fait quoi, et l'historique du plan.
-  - L'imprimante : les fichiers rendus par l'équipe. La bibliothèque : tes missions passées.
-  - Le serveur : Claude Code, le modèle, ton abonnement. L'horloge, la fenêtre (jour, soir, nuit)…
-- **Voir les sites créés par l'équipe dans un écran**, en version ordinateur ou téléphone, avec leur code et toutes leurs versions.
-- **Retrouver toute l'équipe** (👥) : les métiers, les outils Claude Code de chacun, et l'historique de tous les agents passés au bureau.
-- **Rejouer une mission** (`H`, puis « Rejouer ») : elle se remontre à l'identique, sans relancer l'équipe ni consommer ton abonnement.
-- **Mettre de la musique** au jukebox, écouter Max faire **la visite guidée** (`T`).
-- Et trouver les surprises : un chat, et un code secret bien connu des joueurs.
+## 스킬
 
-![Le site créé par l'équipe, affiché dans le bureau](docs/apercu-site.jpg)
+`.claude/skills/`에 스킬이 들어 있어요(버전: `skills-lock.json`).
 
-### Filmer ton écran
+- **글쓰기**: `i-have-adhd`, `ponytail`, `humanizer`. 서버가 시작할 때 읽어서 Max와 문서 작업 부서의 지시문에 붙여요.
+- **디자인**: `impeccable`, `frontend-design`, `emil-design-eng`, `ui-ux-pro-max`, `unslop`. 이 저장소에서 Claude Code로 UI를 고칠 때 써요.
 
-| Touche | Effet |
-|---|---|
-| `F` | Mode tournage : la caméra suit l'action toute seule. `F` ou `Échap` pour en sortir |
-| `V` | Cadre vertical 9:16, pour Instagram et TikTok |
-| `T` | Visite guidée, avec la voix de Max |
-| `C` | Caméra automatique : oui ou non |
-| `N` | Jour, soir, nuit |
-| `J` | Le jukebox |
-| `M` | Le son |
-| molette | Zoomer où tu veux (double-clic : plan large) |
+스킬을 바꾼 뒤에는 사무실을 다시 시작하세요.
 
-## Ce qui se passe sur ton ordinateur
+## 사용법
 
-- **Tout reste chez toi.** Le bureau n'écoute que sur ton ordinateur (127.0.0.1), et aucun site web ne peut lancer ton équipe à ta place.
-- **Max est une vraie séance Claude Code**, lancée sans fenêtre dans le dossier de la mission (`~/Documents/Bureau des agents/Missions/`).
-  Son équipe, ce sont de vrais sous-agents Claude Code, chacun avec seulement les outils de son métier.
-- **L'équipe ne sort pas du dossier de la mission** (mode restreint de Claude Code) : ni tes réglages ni tes autres agents ne s'invitent.
-- **Les actions risquées te sont soumises** : pour une commande sensible, l'agent lève la main et tu réponds Oui ou Non.
-- **Les sites créés s'affichent dans un bac à sable** : ils ne peuvent ni lire le bureau, ni parler à Claude Code.
-- **Le bureau reste léger** : environ une milliseconde de dessin par image, rien quand l'onglet est caché.
-- **Ça consomme ton abonnement Claude**, comme si tu demandais le travail à Claude Code toi-même. Une mission de 7 agents a pris
-  2 à 3 % de la fenêtre de 5 heures d'un abonnement, lors de nos essais.
+- 오른쪽 패널의 **사무실 규칙**에 회사와 업무 맥락을 적어 두면 Max가 미션마다 먼저 읽어요. 실제 개인정보나 고객 정보는 적지 마세요.
+- 로봇, 칠판, 프린터(결과물), 서가(지난 미션) 등을 클릭하면 상세 창이 열려요.
+- 단축키: `H` 지난 미션, `T` 둘러보기, `F` 촬영 모드, `V` 세로 화면, `N` 낮/저녁/밤, `J` 주크박스, `M` 소리, `Esc` 닫기.
+- 미션은 내 Claude 구독으로 돌아가요.
 
-Testé sur macOS. Sur Windows et Linux, ça devrait marcher : dis-nous si ce n'est pas le cas (onglet Issues).
+## 개발
 
-## L'améliorer avec nous
+- `npm run dev`: 핫 리로드(http://localhost:5174)
+- `npm run check`: 타입 검사
+- 구조와 규칙은 [CLAUDE.md](CLAUDE.md), 제품 정보는 [PRODUCT.md](PRODUCT.md)
 
-Le Bureau des agents est fait pour grandir avec ses utilisateurs : une idée, un bug, un nouveau meuble, un nouveau métier, une traduction…
-Tout est expliqué, même si tu débutes, dans [CONTRIBUTING.md](CONTRIBUTING.md).
+## 라이선스와 출처
 
-Le plus simple : ouvre Claude Code dans le dossier du bureau et dis-lui ce que tu veux ajouter. Le fichier [CLAUDE.md](CLAUDE.md) lui
-explique comment le projet est fait.
-
-## Sous le capot
-
-- **`server/`** : un petit serveur Node. Il lance `claude -p` (JSON ligne par ligne), passe l'équipe avec `--agents`, travaille en
-  `--restricted`, et traduit chaque appel d'outil (`WebSearch`, `WebFetch`, `Write`, `Agent`…) en action dans le bureau.
-- **`src/engine/`** : le bureau en Canvas 2D, sur une image de 352 × 256 pixels. Tout le pixel art est dessiné en code, sans image externe.
-- **`src/ui/`** : l'interface (React) : la boîte de dialogue de Max, les fenêtres, le panneau de l'équipe.
-
-Pour développer : `npm run dev` (http://localhost:5174, rechargement à chaud). `npm run check` vérifie les types.
-
-## Merci
-
-- **La musique** : des morceaux originaux composés pour le bureau avec [ElevenLabs Music](https://elevenlabs.io/music) et Google Lyria.
-- **La voix de Max** : « Léo », une voix de la bibliothèque [ElevenLabs](https://elevenlabs.io).
-- **Les bruitages** : [ZzFX](https://github.com/KilledByAPixel/ZzFX) (MIT). **Les polices** : Pixelify Sans et Plus Jakarta Sans (licence OFL).
-- **L'inspiration** : [Pixel Agents](https://github.com/pablodelucca/pixel-agents) et [claude-office](https://github.com/paulrobello/claude-office)
-  (MIT). Le code et les dessins du Bureau des agents sont écrits à neuf.
-
-Licence MIT (voir [LICENSE](LICENSE)). Un projet [VibesMoney](https://vibesmoney.com) : on t'apprend à créer des agents IA qui travaillent pour toi.
-
----
-
-## In English
-
-**The Agents' Office** turns Claude Code into a pixel-art game. You give Max, the project lead, a task. He calls real Claude Code
-subagents (research, code, design, writing, analysis), each with only the tools of its trade. Every agent walks to its desk, shows what
-it is actually doing, and delivers its report; you read the results, even the websites they build, right inside the office.
-
-It runs locally with your own Claude Code subscription. Requirements: Node.js 22.18+ and Claude Code.
-Easiest install: open Claude Code and paste `Install and run the Agents' Office: https://github.com/devlikemasta/bureau-des-agents`.
-Manual install: `git clone`, `npm install`, `npm start`, then open http://localhost:4848. The interface is in French for now: an English
-translation is a great first contribution (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+MIT([LICENSE](LICENSE)). 원본: [devlikemasta/bureau-des-agents](https://github.com/devlikemasta/bureau-des-agents).
+음악과 Max의 음성(프랑스어)은 원본 프로젝트의 파일이에요(ElevenLabs Music, Google Lyria, ElevenLabs 음성). 효과음은 [ZzFX](https://github.com/KilledByAPixel/ZzFX)(MIT),
+글꼴은 Pixelify Sans(OFL)와 [Pretendard](https://github.com/orioncactus/pretendard)(OFL), 아이콘은 [Lucide](https://lucide.dev)(ISC)예요.

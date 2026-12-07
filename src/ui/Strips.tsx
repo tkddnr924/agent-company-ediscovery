@@ -3,7 +3,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { ROLES } from '../../shared/activity.ts';
 import { teamList, useOffice } from '../state/store.ts';
-import { Avatar } from './Panel.tsx';
+import { Avatar, RoleName } from './Panel.tsx';
 
 export function Strips() {
   const plan = useOffice((s) => s.plan);
@@ -13,8 +13,8 @@ export function Strips() {
     return (
       <div className="strips">
         <div className="legend">
-          {(['recherche', 'code', 'design', 'redaction', 'analyse'] as const).map((r) => (
-            <span key={r} style={{ ['--c' as string]: ROLES[r].color }}>{ROLES[r].icon} {ROLES[r].label}</span>
+          {(['purview', 'slack', 'gws', 'redaction', 'docreview', 'code', 'review', 'security', 'recherche', 'renfort'] as const).map((r) => (
+            <RoleName key={r} role={r} />
           ))}
         </div>
       </div>
@@ -25,7 +25,7 @@ export function Strips() {
     <div className="strips">
       {plan.length > 0 && (
         <div className="strip-plan">
-          <b>Le plan <span>{done}/{plan.length}</span></b>
+          <b>계획 <span>{done}/{plan.length}</span></b>
           <ul>{plan.slice(0, 4).map((p, i) => <li key={i} className={p.status}><i />{p.text}</li>)}</ul>
         </div>
       )}

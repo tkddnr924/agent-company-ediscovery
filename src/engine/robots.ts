@@ -109,8 +109,8 @@ function drawAntenna(g: CanvasRenderingContext2D, L: Look, bob: number) {
 function drawAccessory(g: CanvasRenderingContext2D, L: Look, dir: Dir, bob: number) {
   const y = bob;
   switch (L.role) {
-    case 'design': { // un béret rose, penché
-      const c = ROLES.design.color;
+    case 'slack': case 'gws': { // un béret, penché, aux couleurs de la plateforme
+      const c = ROLES[L.role].color;
       rect(g, 5, 2 + y, 10, 2, c);
       rect(g, 4, 3 + y, 12, 1, darken(c, 0.15));
       rect(g, 6, 1 + y, 6, 1, lighten(c, 0.25));
@@ -138,7 +138,7 @@ function drawAccessory(g: CanvasRenderingContext2D, L: Look, dir: Dir, bob: numb
       }
       break;
     }
-    case 'analyse': { // des lunettes, sur la visière
+    case 'review': case 'purview': { // des lunettes, sur la visière
       if (dir === 'down') {
         const f = '#f3f1f8';
         for (const x of [6, 10]) {
@@ -253,7 +253,7 @@ function build(role: Role, pose: Pose, dir: Dir, frame: number, eyes: Eyes): HTM
   const walking = pose === 'walk';
   const f = frame % 4;
   const bob = walking ? (f === 1 || f === 3 ? -1 : 0) : pose === 'cheer' ? -(frame % 2) : 0;
-  const hatted = L.role === 'design' || L.role === 'recherche';
+  const hatted = L.role === 'slack' || L.role === 'gws' || L.role === 'recherche';
   if (dir === 'right') {
     drawBodySide(g, L, frame, walking, bob, pose);
     if (!hatted) drawAntenna(g, L, bob);

@@ -1,8 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import '@fontsource/pixelify-sans/500.css';
 import '@fontsource/pixelify-sans/700.css';
-import '@fontsource-variable/plus-jakarta-sans';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles.css';
+import './office.css';
 import { App } from './App.tsx';
 import { applySound } from './audio/sound.ts';
 import { camera, world } from './engine/instance.ts';

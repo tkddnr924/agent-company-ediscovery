@@ -455,7 +455,7 @@ export class World {
     for (const until of this.wiggles.values()) if (until > this.time) moving = true;
     for (const a of this.actors.values()) {
       if (a.id.startsWith('demo-') && this.time - a.actAt > 2 + Math.random() * 3) {
-        const kinds: ActKind[] = a.role === 'recherche' ? ['search', 'web'] : a.role === 'code' ? ['write', 'bash'] : a.role === 'analyse' ? ['read', 'write'] : ['write', 'edit'];
+        const kinds: ActKind[] = a.role === 'recherche' ? ['search', 'web'] : a.role === 'code' ? ['write', 'bash'] : a.role === 'review' ? ['read', 'bash'] : ['web', 'write'];
         a.act = kinds[Math.floor(Math.random() * kinds.length)];
         a.actAt = this.time;
         this.fx.floatIcon(a.x, a.y - 24, iconFor(a.act));
@@ -513,7 +513,7 @@ export class World {
 
   /** Pour la visite guidée sans mission : un agent par coin, assis à son bureau, qui travaille. */
   demoTeam(on: boolean) {
-    const demo: [string, Role, string][] = [['demo-1', 'recherche', 'Iris'], ['demo-2', 'recherche', 'Hugo'], ['demo-3', 'code', 'Ada'], ['demo-4', 'design', 'Frida'], ['demo-5', 'redaction', 'Colette'], ['demo-6', 'analyse', 'Marie']];
+    const demo: [string, Role, string][] = [['demo-1', 'purview', 'Satya'], ['demo-2', 'slack', 'Stewart'], ['demo-3', 'gws', 'Sundar'], ['demo-4', 'code', 'Ada'], ['demo-5', 'review', 'Marie'], ['demo-6', 'recherche', 'Iris'], ['demo-7', 'redaction', 'Colette']];
     if (on) {
       for (const [id, role, name] of demo) {
         if (this.actors.has(id)) continue;

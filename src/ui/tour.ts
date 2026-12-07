@@ -5,14 +5,14 @@ import { camera, world } from '../engine/instance.ts';
 import { useOffice } from '../state/store.ts';
 
 const STEPS: { line: Line; text: string; shot: [number, number, number] }[] = [
-  { line: 'visite-1', text: 'Bienvenue dans mon bureau ! Moi, c’est Max, le chef. Ici, une équipe d’agents IA bosse pour toi, jour et nuit.', shot: [176, 186, 1.9] },
-  { line: 'visite-2', text: 'Là, c’est la recherche. Mes chercheurs fouillent internet pour toi. Les prix, tes concurrents, les avis clients.', shot: [64, 104, 1.7] },
-  { line: 'visite-3', text: 'Ici, l’atelier code. Ils construisent tes sites, tes outils, tes automatisations.', shot: [288, 76, 1.95] },
-  { line: 'visite-4', text: 'Le studio design. Tout ce qui doit être beau passe par ici.', shot: [276, 124, 1.95] },
-  { line: 'visite-5', text: 'La rédaction. Tes posts, tes mails, tes scripts vidéo.', shot: [64, 188, 1.95] },
-  { line: 'visite-6', text: 'Et l’analyse. Les chiffres, les tableaux, et les conclusions qui comptent.', shot: [258, 188, 1.95] },
-  { line: 'visite-7', text: 'Sur ce tableau, j’écris le plan de chaque mission. Et chaque rapport finit sur mon bureau.', shot: [176, 46, 2.05] },
-  { line: 'visite-8', text: 'Toi, tu me dis ce que tu veux. Je monte l’équipe. Et tu regardes.', shot: [176, 128, 1] },
+  { line: 'visite-1', text: '제 사무실에 온 걸 환영해요! 저는 팀장 Max예요. 여기서는 AI 에이전트 팀이 밤낮으로 당신을 위해 일해요.', shot: [176, 186, 1.9] },
+  { line: 'visite-2', text: '왼쪽 위는 리서치 팀, 그 아래는 Microsoft Purview 전문가들이에요. 공식 문서와 M365 eDiscovery를 맡아요.', shot: [64, 104, 1.7] },
+  { line: 'visite-3', text: '여기는 코드 개발실이에요. 수집 스크립트, 자동화, API 연동을 만들어요.', shot: [288, 76, 1.95] },
+  { line: 'visite-4', text: '코드 리뷰 부서예요. 모든 코드는 여기서 버그, 보안, 무결성 검사를 받아요.', shot: [276, 124, 1.95] },
+  { line: 'visite-5', text: '문서 작업 부서예요. 절차서, 체크리스트, 보고서를 써요. 옆에는 Google Workspace 전문가가 있어요.', shot: [64, 188, 1.95] },
+  { line: 'visite-6', text: '그리고 Slack 전문가들이에요. 입구 옆 기타 잡무 부서는 나머지 일을 전부 맡아요.', shot: [258, 188, 1.95] },
+  { line: 'visite-7', text: '이 칠판에 미션마다 계획을 적어요. 그리고 모든 보고서는 제 책상으로 와요.', shot: [176, 46, 2.05] },
+  { line: 'visite-8', text: '원하는 걸 말해 주세요. 제가 팀을 꾸릴게요. 당신은 지켜보기만 하면 돼요.', shot: [176, 128, 1] },
 ];
 
 let run = 0;

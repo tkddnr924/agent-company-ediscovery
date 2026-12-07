@@ -41,11 +41,16 @@ export interface Zone { role: Role; label: string; x: number; y: number; w: numb
 
 /** Les coins du bureau (le tapis au sol et l'étiquette). */
 export const ZONES: Zone[] = [
-  { role: 'recherche', label: 'Recherche', x: 1, y: 3, w: 6, h: 6 },
-  { role: 'code', label: 'Atelier code', x: 15, y: 3, w: 6, h: 3 },
-  { role: 'design', label: 'Studio design', x: 15, y: 6, w: 6, h: 3 },
-  { role: 'redaction', label: 'Rédaction', x: 1, y: 10, w: 6, h: 3 },
-  { role: 'analyse', label: 'Analyse', x: 15, y: 10, w: 4, h: 3 },
+  { role: 'recherche', label: 'Research', x: 1, y: 3, w: 6, h: 3 },
+  { role: 'purview', label: 'Purview', x: 1, y: 6, w: 3, h: 3 },
+  { role: 'docreview', label: 'Doc QA', x: 4, y: 6, w: 3, h: 3 },
+  { role: 'redaction', label: 'Docs', x: 1, y: 10, w: 6, h: 3 },
+  { role: 'gws', label: 'GWS', x: 7, y: 10, w: 3, h: 3 },
+  { role: 'renfort', label: 'Misc', x: 12, y: 10, w: 3, h: 3 },
+  { role: 'code', label: 'Code', x: 15, y: 3, w: 6, h: 3 },
+  { role: 'review', label: 'Review', x: 15, y: 6, w: 6, h: 3 },
+  { role: 'slack', label: 'Slack', x: 15, y: 10, w: 3, h: 3 },
+  { role: 'security', label: 'Security', x: 18, y: 10, w: 3, h: 3 },
   { role: 'chef', label: 'Max, chef de projet', x: 9, y: 6, w: 4, h: 3 },
 ];
 
@@ -59,16 +64,19 @@ function desk(role: Role, tx: number, ty: number) {
   seats.push({ id: `seat-${id}`, role, tile: [tx, ty - 1], x: (tx + 1) * T, y: ty * T - 1, deskId: id });
 }
 
-// Recherche : deux rangées de trois bureaux (c'est le coin le plus demandé, un chercheur par sujet)
-for (const ty of [5, 8]) for (const tx of [1, 3, 5]) desk('recherche', tx, ty);
-// Atelier code
-for (const tx of [15, 17, 19]) desk('code', tx, 5);
-// Studio design
-for (const tx of [15, 17]) desk('design', tx, 8);
-// Rédaction
+// Colonne de gauche : recherche ; Purview et relecture des documents ; documents
+for (const tx of [1, 3, 5]) desk('recherche', tx, 5);
+desk('purview', 1, 8);
+desk('docreview', 4, 8);
 for (const tx of [1, 3, 5]) desk('redaction', tx, 12);
-// Analyse
-for (const tx of [15, 17]) desk('analyse', tx, 12);
+// Colonne de droite : code ; revue de code ; Slack et sécurité
+for (const tx of [15, 17, 19]) desk('code', tx, 5);
+for (const tx of [15, 17, 19]) desk('review', tx, 8);
+desk('slack', 15, 12);
+desk('security', 18, 12);
+// De part et d'autre de l'entrée : Google Workspace et les tâches diverses
+desk('gws', 7, 12);
+desk('renfort', 12, 12);
 
 // Le bureau du chef, face à toi
 furn.push({ id: 'chefDesk', kind: 'chefDesk', tx: 9, ty: 7, w: 4, h: 1, role: 'chef' });
@@ -79,11 +87,8 @@ export const CHEF_SEAT: Seat = { id: 'seat-chef', role: 'chef', tile: [10, 6], x
 furn.push({ id: 'rack', kind: 'rack', tx: 14, ty: 3, w: 1, h: 1 });
 furn.push({ id: 'printer', kind: 'printer', tx: 12, ty: 4, w: 1, h: 1 });
 furn.push({ id: 'cooler', kind: 'cooler', tx: 9, ty: 4, w: 1, h: 1 });
-furn.push({ id: 'easel', kind: 'easel', tx: 19, ty: 8, w: 1, h: 1 });
-furn.push({ id: 'plant-design', kind: 'plantBig', tx: 20, ty: 8, w: 1, h: 1, seed: 3 });
 furn.push({ id: 'plant-entry-l', kind: 'plantTall', tx: 8, ty: 14, w: 1, h: 1, seed: 5 });
 furn.push({ id: 'plant-entry-r', kind: 'plantBig', tx: 13, ty: 14, w: 1, h: 1, seed: 9 });
-furn.push({ id: 'plant-analyse', kind: 'plantTall', tx: 20, ty: 11, w: 1, h: 1, seed: 11 });
 furn.push({ id: 'sofa', kind: 'sofa', tx: 2, ty: 14, w: 3, h: 1 });
 furn.push({ id: 'tableLow', kind: 'tableLow', tx: 2, ty: 13, w: 2, h: 0 });
 furn.push({ id: 'lamp', kind: 'lamp', tx: 1, ty: 14, w: 1, h: 1 });
@@ -92,7 +97,7 @@ furn.push({ id: 'coffee', kind: 'coffee', tx: 16, ty: 14, w: 3, h: 1 });
 furn.push({ id: 'jukebox', kind: 'jukebox', tx: 14, ty: 14, w: 2, h: 1 });
 furn.push({ id: 'plant-coffee', kind: 'plantBig', tx: 19, ty: 14, w: 1, h: 1, seed: 21 });
 furn.push({ id: 'lamp-r', kind: 'lamp', tx: 20, ty: 14, w: 1, h: 1 });
-furn.push({ id: 'bin', kind: 'bin', tx: 7, ty: 12, w: 0, h: 0 });
+furn.push({ id: 'bin', kind: 'bin', tx: 9, ty: 13, w: 0, h: 0 });
 
 export const FURNITURE = furn;
 export const SEATS = seats;

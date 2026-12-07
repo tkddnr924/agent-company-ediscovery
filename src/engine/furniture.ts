@@ -148,17 +148,29 @@ function deskSprite(role: Role, seed: number): Sprite {
       monitorBack(g, 22, 1);
       keyboard(g, 10, 13);
       break;
-    case 'design':
+    case 'review':
+      monitorBack(g, 1, 1);
+      keyboard(g, 10, 13);
+      papers(g, 23, 11);
+      break;
+    case 'slack':
+      laptop(g, 10, 8);
+      swatches(g, 23, 10);
+      mug(g, 2, 11, ROLES.slack.color);
+      break;
+    case 'gws':
       tablet(g, 9, 11);
       cactus(g, 2, 5);
-      swatches(g, 23, 10);
+      mug(g, 24, 11, ROLES.gws.color);
       break;
+    case 'docreview':
     case 'redaction':
       laptop(g, 10, 8);
       papers(g, 2, 10, 4);
       mug(g, 24, 11, ROLES.redaction.color);
       break;
-    case 'analyse':
+    case 'security':
+    case 'purview':
       laptop(g, 9, 8);
       dashboard(g, 22, 1);
       calculator(g, 2, 9);

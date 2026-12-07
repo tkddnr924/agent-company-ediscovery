@@ -9,9 +9,9 @@ import { savePref, useOffice, type Tod } from '../state/store.ts';
 const TOD_NEXT: Record<Tod, Tod> = { auto: 'day', day: 'evening', evening: 'night', night: 'auto' };
 
 const QUOTES = [
-  'Objectif du trimestre : zéro tâche répétitive.',
-  'Règle n°1 du bureau : on délègue tout ce qui se délègue.',
-  'Ici, personne ne compte ses heures. Personne n’en a besoin.',
+  '이번 분기 목표: 반복 작업 0개.',
+  '사무실 규칙 1번: 맡길 수 있는 건 다 맡겨요.',
+  '여기선 아무도 야근 시간을 안 세요. 그럴 필요가 없거든요.',
 ];
 
 let jukeClicks: number[] = [];

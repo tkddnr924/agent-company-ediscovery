@@ -104,7 +104,7 @@ export class Renderer {
       const on = t - who.actAt < 9;
       const col = on && who.act ? SCREEN[who.act] : '#5b6b8c';
       switch (f.role) {
-        case 'code': {
+        case 'code': case 'review': {
           // le reflet de l'écran sur les bords des moniteurs
           for (const mx of [1, 22]) {
             g.fillStyle = col;
@@ -112,7 +112,7 @@ export class Renderer {
           }
           break;
         }
-        case 'design': {
+        case 'slack': {
           const cols = ['#ff6fa8', '#ffd166', '#4fb3ff', '#a98bff', P.orange];
           for (let i = 0; i < 11; i++) {
             g.fillStyle = cols[(i + Math.floor(t * (on ? 6 : 1))) % cols.length];
@@ -120,7 +120,7 @@ export class Renderer {
           }
           break;
         }
-        case 'analyse': {
+        case 'purview': {
           g.fillStyle = '#141a2c';
           g.fillRect(p.x + 23, p.y + 2, 7, 6);
           const bars = ['#ffd166', P.orange, '#4fb3ff', '#3ddc97'];
@@ -344,7 +344,7 @@ export class Renderer {
       const on = t - a.actAt < 9;
       const col = on && a.act ? SCREEN[a.act] : '#8fa4d0';
       const sx = a.seat!.x, sy = a.seat!.y - 12;
-      add(sx, sy, on ? 26 : 18, a.role === 'design' && on ? '#ff9fd0' : col, on ? 0.75 : 0.35);
+      add(sx, sy, on ? 26 : 18, a.role === 'slack' && on ? '#ff9fd0' : col, on ? 0.75 : 0.35);
     }
     // un projecteur doux suit Max (le patron reste toujours bien visible)
     const chef = world.chef;

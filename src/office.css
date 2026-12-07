@@ -1,0 +1,127 @@
+/* Le bureau en pixel art et ce qui flotte dessus (bulles, étiquettes, badge en direct). Hors du cadre de l'interface. */
+.office { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 16px; overflow: hidden; }
+.office-frame {
+  position: relative;
+  flex: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+.office-frame[data-zoomed='1'] { overflow: hidden; }
+.office-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; font-size: clamp(11px, calc(var(--s) * 6px), 17px); }
+.office-canvas { display: block; border-radius: 4px; }
+.office-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(12, 12, 16, 0.94);
+  border: 1px solid var(--line2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.live-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 12px var(--pixel);
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: rgba(229, 72, 77, 0.92);
+  padding: 4px 10px 4px 8px;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(229, 72, 77, 0.35);
+}
+.live-badge i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink-dot 1.2s steps(1) infinite; }
+@keyframes blink-dot { 50% { opacity: 0.25; } }
+
+/* les bulles des robots */
+.bubble-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; will-change: transform; }
+.bubble, .tag {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  transform: translateX(calc(-50% + var(--dx, 0px)));
+  white-space: nowrap;
+}
+.bubble-anchor[data-lift='1'] .bubble { bottom: 2.1em; }
+.bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: max-content;
+  max-width: 13em;
+  white-space: normal;
+  padding: 0.32em 0.62em 0.4em;
+  background: #fbfaff;
+  color: #15121d;
+  border: 2px solid #15121d;
+  border-radius: 3px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.25);
+  font: 500 1em/1.22 var(--pixel);
+  animation: pop 0.22s cubic-bezier(0.2, 1.6, 0.4, 1);
+  transition: opacity 0.3s, transform 0.3s;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--dx, 0px));
+  bottom: -6px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: #fbfaff;
+  border-right: 2px solid #15121d;
+  border-bottom: 2px solid #15121d;
+  transform: rotate(45deg);
+}
+.bubble.old { opacity: 0.8; transform: translateX(calc(-50% + var(--dx, 0px))) scale(0.9); transform-origin: 50% 100%; }
+.bubble-name { font: 700 0.78em/1.1 var(--pixel); color: #4a4458; display: flex; align-items: center; gap: 0.3em; text-transform: none; }
+.bubble-name::before { content: ''; width: 0.55em; height: 0.55em; background: var(--c); border: 1px solid #15121d; flex: none; }
+.bubble-text i { font-style: normal; margin-right: 0.3em; }
+.bubble-icon {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  transform: translateX(calc(-50% + var(--dx, 0px)));
+  width: 1.75em;
+  height: 1.75em;
+  display: grid;
+  place-items: center;
+  font-size: 0.95em;
+  background: #fbfaff;
+  border: 2px solid #15121d;
+  border-radius: 3px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  animation: pop 0.22s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.bubble-anchor[data-lift='1'] .bubble-icon { bottom: 1.6em; }
+.is-chef .bubble { border-color: #15121d; background: #fff6ee; }
+.is-chef .bubble::after { background: #fff6ee; }
+.bubble.ask { background: #fff1e6; border-color: var(--orange); pointer-events: auto; animation: pop 0.22s cubic-bezier(0.2, 1.6, 0.4, 1), wiggle 1.6s 0.3s ease-in-out infinite; }
+.bubble.ask::after { background: #fff1e6; border-color: var(--orange); }
+.ask-actions { display: flex; gap: 0.4em; margin-top: 0.3em; }
+.ask-actions button { font: 700 0.9em var(--pixel); padding: 0.15em 0.7em; border: 2px solid #15121d; border-radius: 3px; background: #fff; }
+.ask-actions .yes { background: var(--orange); color: #15121d; }
+.ask-more { font-size: 0.78em; color: #8a5a3e; }
+.tag {
+  font: 500 0.86em/1 var(--pixel);
+  color: #f5f5f7;
+  background: rgba(10, 10, 14, 0.72);
+  padding: 0.2em 0.45em 0.25em;
+  border-radius: 3px;
+  border-bottom: 2px solid var(--c);
+  opacity: 0.85;
+}
+@keyframes pop { from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(0.85); } }
+@keyframes wiggle { 0%, 100% { rotate: 0deg; } 10% { rotate: -2deg; } 20% { rotate: 2deg; } 30% { rotate: 0deg; } }

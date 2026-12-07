@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import { sfx } from '../audio/sfx.ts';
 import { applySound } from '../audio/sound.ts';
 import { replaySpeed, stopReplay } from '../net/link.ts';
-import { savePref, useOffice, type Tod } from '../state/store.ts';
+import { savePref, useOffice, type OfficeState, type Tod } from '../state/store.ts';
 import { fmtClock } from './format.ts';
+import { Icon, type IconName } from './icons.tsx';
 import { startTour } from './tour.ts';
 
-export function Logo({ size = 26 }: { size?: number }) {
+export function Logo({ size = 24 }: { size?: number }) {
   return (
     <span className="logo" style={{ width: size, height: size }} aria-hidden="true">
       <span className="logo-visor"><i /><i /></span>
@@ -26,8 +27,17 @@ function useTick(on: boolean) {
 }
 
 const TOD_NEXT: Record<Tod, Tod> = { auto: 'day', day: 'evening', evening: 'night', night: 'auto' };
-const TOD_ICON: Record<Tod, string> = { auto: '🕒', day: '☀️', evening: '🌇', night: '🌙' };
-const TOD_LABEL: Record<Tod, string> = { auto: 'Heure de ton Mac', day: 'Jour', evening: 'Soir', night: 'Nuit' };
+const TOD_ICON: Record<Tod, IconName> = { auto: 'clock', day: 'sun', evening: 'sunset', night: 'moon' };
+const TOD_LABEL: Record<Tod, string> = { auto: '내 Mac 시간', day: '낮', evening: '저녁', night: '밤' };
+const STATUS_LABEL = { live: '진행 중', done: '완료', error: '오류', stopped: '멈춤' } as const;
+
+function Tool({ icon, label, on, onClick }: { icon: IconName; label: string; on?: boolean; onClick: () => void }) {
+  return (
+    <button className={`icon-btn ${on ? 'on' : ''}`} title={label} aria-label={label} aria-pressed={on} onClick={onClick}>
+      <Icon name={icon} size={17} />
+    </button>
+  );
+}
 
 export function TopBar() {
   const mission = useOffice((s) => s.mission);
@@ -58,63 +68,71 @@ export function TopBar() {
     if (k !== 'filming') savePref(k, v);
     if (k === 'sound') applySound(v);
   };
+  const open = (patch: Partial<OfficeState>) => { sfx('open'); useOffice.setState(patch); };
 
   return (
     <header className="topbar">
       <div className="brand">
         <Logo />
-        <div>
-          <b>Le Bureau des agents</b>
-          <span>{connection === 'demo' ? 'Démo · VibesMoney' : 'par VibesMoney'}</span>
-        </div>
+        <b>에이전트 사무실</b>
+        {connection === 'demo' && <span className="tag-soft">데모</span>}
       </div>
 
       <div className="mission-head">
+        <span className="crumb-sep" aria-hidden="true">/</span>
         {mission ? (
           <>
-            <span className={`dot ${status}`} />
             <span className="mission-title" title={mission.prompt}>{mission.title}</span>
-            <span className="timer">{fmtClock(elapsed)}</span>
+            {status && <span className={`status ${status}`}><i />{STATUS_LABEL[status]}</span>}
+            <span className="timer" title="작업 시간">{fmtClock(elapsed)}</span>
+            {plan.length > 0 && (
+              <span className="plan-step" title={current?.text ?? ''}>
+                <b>{done}/{plan.length}</b>{current && busySince ? ` ${current.text}` : ' 단계'}
+              </span>
+            )}
           </>
-        ) : <span className="muted">Aucune mission en cours</span>}
-        {mission && plan.length > 0 && (
-          <span className="plan-step" title={current?.text ?? ''}>📋 {done}/{plan.length}{current && busySince ? ` · ${current.text}` : ''}</span>
-        )}
+        ) : <span className="muted">진행 중인 미션이 없어요</span>}
       </div>
 
       {mission && (
         <div className="stats">
-          <span title="Agents appelés">🤖 {stats.agents}</span>
-          <span title="Recherches sur internet">🔎 {stats.searches}</span>
-          <span title="Pages web lues">🌐 {stats.pages}</span>
-          <span title="Fichiers rendus">📄 {files}</span>
+          <span title="부른 에이전트"><Icon name="bot" size={14} />{stats.agents}</span>
+          <span title="인터넷 검색"><Icon name="search" size={14} />{stats.searches}</span>
+          <span title="읽은 웹페이지"><Icon name="globe" size={14} />{stats.pages}</span>
+          <span title="결과물 파일"><Icon name="fileText" size={14} />{files}</span>
         </div>
       )}
 
       {replaying && (
         <div className="replay-bar">
-          <span>Rediffusion</span>
+          <span>다시 보기</span>
           {[1, 2, 4].map((x) => <button key={x} onClick={() => replaySpeed(x)}>×{x}</button>)}
-          {connection !== 'demo' && <button onClick={() => { sfx('click'); stopReplay(); }}>Quitter</button>}
+          {connection !== 'demo' && <button onClick={() => { sfx('click'); stopReplay(); }}>나가기</button>}
         </div>
       )}
 
       <div className="tools">
         {quota && (
-          <span className="energy" title={`Ton abonnement sur 5 heures : ${Math.round(quota.fiveHour * 100)} % utilisés`}>
-            <span className="energy-label">Énergie</span>
+          <span className="energy" title={`5시간 구독 사용량: ${Math.round(quota.fiveHour * 100)}% 사용`}>
+            <Icon name="zap" size={14} />
             <span className="energy-bar"><i style={{ width: `${Math.max(3, 100 - quota.fiveHour * 100)}%` }} /></span>
           </span>
         )}
-        <button className="icon-btn" title="Visite guidée : Max présente son bureau (T)" onClick={() => void startTour()}>🎤</button>
-        <button className="icon-btn" title="Toute l’équipe : les métiers, leurs outils, l’historique" onClick={() => { sfx('open'); useOffice.setState({ modal: { kind: 'team' } }); }}>👥</button>
-        <button className={`icon-btn ${musicOn ? 'on' : ''}`} title="Le jukebox (J)" onClick={() => { sfx('open'); useOffice.setState({ modal: { kind: 'jukebox' } }); }}>{musicOn ? '🎶' : '🎵'}</button>
-        <button className="icon-btn" title="Missions précédentes (H)" onClick={() => { sfx('open'); useOffice.setState({ historyOpen: true }); }}>🗂️</button>
-        <button className="icon-btn" title={`L’heure du bureau : ${TOD_LABEL[tod]} (N)`} onClick={() => { sfx('click'); const n = TOD_NEXT[tod]; useOffice.setState({ tod: n }); savePref('tod', n); }}>{TOD_ICON[tod]}</button>
-        <button className="icon-btn" title={sound ? 'Couper le son (M)' : 'Remettre le son (M)'} onClick={() => toggle('sound')}>{sound ? '🔊' : '🔇'}</button>
-        <button className={`icon-btn ${vertical ? 'on' : ''}`} title="Cadre vertical 9:16, pour filmer un reel (V)" onClick={() => toggle('vertical')}>📱</button>
-        <button className={`icon-btn ${filming ? 'on' : ''}`} title="Mode tournage : juste le bureau et Max (F)" onClick={() => toggle('filming')}>🎬</button>
-        <button className="icon-btn" title="Réglages" onClick={() => { sfx('open'); useOffice.setState({ settingsOpen: true }); }}>⚙️</button>
+        <div className="tool-group">
+          <Tool icon="map" label="둘러보기: Max가 사무실을 소개해요 (T)" onClick={() => void startTour()} />
+          <Tool icon="users" label="팀 전체: 직무, 도구, 기록" onClick={() => open({ modal: { kind: 'team' } })} />
+          <Tool icon="history" label="지난 미션 (H)" onClick={() => open({ historyOpen: true })} />
+        </div>
+        <div className="tool-group">
+          <Tool icon="music" label="주크박스 (J)" on={musicOn} onClick={() => open({ modal: { kind: 'jukebox' } })} />
+          <Tool icon={TOD_ICON[tod]} label={`사무실 시간: ${TOD_LABEL[tod]} (N)`} onClick={() => { sfx('click'); const n = TOD_NEXT[tod]; useOffice.setState({ tod: n }); savePref('tod', n); }} />
+          <Tool icon={sound ? 'volume' : 'mute'} label={sound ? '소리 끄기 (M)' : '소리 켜기 (M)'} onClick={() => toggle('sound')} />
+        </div>
+        <div className="tool-group">
+          <Tool icon="phone" label="9:16 세로 화면, 릴스 촬영용 (V)" on={vertical} onClick={() => toggle('vertical')} />
+          <Tool icon="video" label="촬영 모드: 사무실과 Max만 보여요 (F)" on={filming} onClick={() => toggle('filming')} />
+          <Tool icon="sliders" label="설정" onClick={() => open({ settingsOpen: true })} />
+        </div>
       </div>
     </header>
   );

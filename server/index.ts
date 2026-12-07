@@ -59,7 +59,7 @@ await bureau.init();
 const server = http.createServer(async (req, res) => {
   const url0 = new URL(req.url ?? '/', 'http://x');
   if (url0.pathname.startsWith('/apercu/')) { await preview(url0, res); return; }
-  if (DEV) { res.writeHead(404).end(`Mode développement : le bureau est sur http://localhost:${DEV_PORT}`); return; }
+  if (DEV) { res.writeHead(404).end(`개발 모드예요. 사무실은 여기 있어요: http://localhost:${DEV_PORT}`); return; }
   try {
     const url = url0;
     let file = path.normalize(path.join(DIST, decodeURIComponent(url.pathname)));
@@ -76,7 +76,7 @@ const server = http.createServer(async (req, res) => {
     });
     res.end(body);
   } catch {
-    res.writeHead(500).end('Le bureau n’est pas compilé : lance « npm start ».');
+    res.writeHead(500).end('사무실이 아직 빌드되지 않았어요. « npm start » 를 실행해 주세요.');
   }
 });
 
@@ -88,7 +88,7 @@ async function preview(url: URL, res: http.ServerResponse) {
     let rel = parts.join('/');
     if (!rel || rel.endsWith('/')) rel += 'index.html';
     const file = bureau.previewPath(missionId, rel);
-    if (!file) { res.writeHead(404, { 'Content-Security-Policy': PREVIEW_CSP }).end('Introuvable dans le dossier de la mission.'); return; }
+    if (!file) { res.writeHead(404, { 'Content-Security-Policy': PREVIEW_CSP }).end('미션 폴더에서 찾을 수 없어요.'); return; }
     const body = await readFile(file);
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
@@ -187,7 +187,7 @@ async function handle(m: ClientMsg, send: (m: ServerMsg) => void) {
 function listen(port: number) {
   server.once('error', (e: NodeJS.ErrnoException) => {
     if (e.code === 'EADDRINUSE') {
-      console.error(`  Le port ${port} est déjà pris : le bureau tourne peut-être déjà (http://localhost:${port}).`);
+      console.error(`  ${port}번 포트가 이미 사용 중이에요. 사무실이 이미 켜져 있을 수 있어요 (http://localhost:${port}).`);
       process.exit(1);
     }
     throw e;
@@ -195,11 +195,11 @@ function listen(port: number) {
   server.listen(port, HOST, () => {
     const url = `http://localhost:${port}`;
     console.log('');
-    console.log('  🏢  Le Bureau des agents');
-    console.log(`  ➜  ${DEV ? `Pont prêt (le bureau : http://localhost:${DEV_PORT})` : url}`);
-    console.log(`  📁  Les missions : ${bureau.missionsDir}`);
-    console.log(claude ? `  ✓  Claude Code ${claude.version} (${claude.path})` : '  ✗  Claude Code introuvable : le bureau tournera en démo.');
-    console.log('  ⏹  Pour arrêter : Ctrl + C');
+    console.log('  🏢  에이전트 사무실');
+    console.log(`  ➜  ${DEV ? `브리지 준비 완료 (사무실: http://localhost:${DEV_PORT})` : url}`);
+    console.log(`  📁  미션 폴더: ${bureau.missionsDir}`);
+    console.log(claude ? `  ✓  Claude Code ${claude.version} (${claude.path})` : '  ✗  Claude Code를 찾을 수 없어요. 데모 모드로 실행돼요.');
+    console.log('  ⏹  끄려면: Ctrl + C');
     console.log('');
     if (args.has('--open') && !DEV) {
       const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';

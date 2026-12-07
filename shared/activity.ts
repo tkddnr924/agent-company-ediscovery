@@ -5,7 +5,6 @@ import type { ActKind, MissionStats, OfficeEvent, Role } from './protocol.ts';
 export interface RoleInfo {
   /** le nom du métier, tel qu'il s'affiche dans le bureau */
   label: string;
-  icon: string;
   color: string;
   /** l'agent Claude Code (subagent_type) qui fait ce métier */
   type: string;
@@ -13,31 +12,39 @@ export interface RoleInfo {
 }
 
 export const ROLES: Record<Role, RoleInfo> = {
-  chef: { label: 'Chef de projet', icon: '⭐', color: '#FF8A3D', type: '', what: 'Il reçoit ta demande, fait le plan, répartit le travail et assemble le rendu.' },
-  recherche: { label: 'Recherche', icon: '🔎', color: '#4FB3FF', type: 'chercheur', what: 'Cherche sur internet : concurrents, prix, avis, actualités, sources.' },
-  code: { label: 'Code', icon: '💻', color: '#3DDC97', type: 'developpeur', what: 'Code, sites, scripts, automatisations : ce qui se lance et se teste.' },
-  design: { label: 'Design', icon: '🎨', color: '#FF6FA8', type: 'designer', what: 'Pages web soignées, maquettes, visuels, mise en forme.' },
-  redaction: { label: 'Rédaction', icon: '✍️', color: '#A98BFF', type: 'redacteur', what: 'Posts, e-mails, articles, scripts vidéo, rapports.' },
-  analyse: { label: 'Analyse', icon: '📊', color: '#FFC93D', type: 'analyste', what: 'Chiffres, tableaux, fichiers, comparatifs, calculs.' },
-  renfort: { label: 'Renfort', icon: '🤖', color: '#9AA3B5', type: '', what: 'Un coup de main sur une tâche à part.' },
+  chef: { label: '프로젝트 매니저', color: '#FF8A3D', type: '', what: '요청을 받아 계획을 세우고, 일을 나누고, 결과물을 합쳐요.' },
+  purview: { label: 'Microsoft Purview', color: '#2DD4BF', type: 'purview', what: 'Purview eDiscovery: 케이스, 보존(Hold), 콘텐츠 검색, KQL, 내보내기, 감사 로그.' },
+  slack: { label: 'Slack', color: '#E01E5A', type: 'slack', what: 'Slack 데이터 보존, Discovery API, 내보내기, 법적 보존.' },
+  gws: { label: 'Google Workspace', color: '#FBBC04', type: 'gws', what: 'Google Vault: 보존 규칙, 법적 보존, 검색, 내보내기(Gmail, Drive, Chat).' },
+  redaction: { label: '문서 작업', color: '#A98BFF', type: 'redacteur', what: '절차서, 보고서, 체크리스트, 정책 문서, 요약.' },
+  code: { label: '코드 개발', color: '#3DDC97', type: 'developpeur', what: '스크립트, 자동화, API 연동, 데이터 처리 도구.' },
+  review: { label: '코드 리뷰', color: '#B4F05A', type: 'reviewer', what: '코드 검토: 버그, 보안, 데이터 무결성, 테스트.' },
+  recherche: { label: '리서치', color: '#4FB3FF', type: 'chercheur', what: '인터넷 조사: 공식 문서, 규정, 판례, 사례, 출처.' },
+  docreview: { label: '문서 검토', color: '#F0ABFC', type: 'docreview', what: '보고서 검토: 사실 정확성, 누락, 출처, 조사 내용과의 일치.' },
+  security: { label: '보안', color: '#F87171', type: 'security', what: '보안 검수: 개인정보, 회사 민감 정보, 비밀 키, 권한·접근 위험 점검.' },
+  renfort: { label: '기타 잡무', color: '#9AA3B5', type: 'generaliste', what: '다른 부서가 맡기 어려운 모든 일.' },
 };
 
 /** Les outils Claude Code de chaque métier (le chef a tous ceux de la séance). */
 export const ROLE_TOOLS: Record<Role, string[]> = {
   chef: ['Agent', 'TodoWrite', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'],
-  recherche: ['WebSearch', 'WebFetch', 'Read', 'Glob', 'Grep'],
+  purview: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
+  slack: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
+  gws: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
+  redaction: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
   code: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebFetch'],
-  design: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebFetch'],
-  redaction: ['Read', 'Write', 'Edit', 'Glob', 'Grep'],
-  analyse: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  renfort: [],
+  review: ['Read', 'Write', 'Glob', 'Grep', 'Bash'],
+  recherche: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Glob', 'Grep'],
+  docreview: ['Read', 'Write', 'Glob', 'Grep', 'WebFetch'],
+  security: ['Read', 'Write', 'Glob', 'Grep'],
+  renfort: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'],
 };
 
 /** Ce que veut dire chaque outil, en français (pour la fiche des métiers). */
 export const TOOL_INFO: Record<string, string> = {
-  Agent: 'appelle un membre de l’équipe', TodoWrite: 'écrit et coche le plan', Read: 'lit un fichier', Write: 'crée un fichier',
-  Edit: 'retouche un fichier', Glob: 'cherche des fichiers', Grep: 'cherche dans les fichiers', WebSearch: 'cherche sur internet',
-  WebFetch: 'lit une page web', Bash: 'lance une commande',
+  Agent: '팀원을 불러요', TodoWrite: '계획을 쓰고 체크해요', Read: '파일을 읽어요', Write: '파일을 만들어요',
+  Edit: '파일을 고쳐요', Glob: '파일을 찾아요', Grep: '파일 안을 검색해요', WebSearch: '인터넷을 검색해요',
+  WebFetch: '웹페이지를 읽어요', Bash: '명령을 실행해요',
 };
 
 /** Le métier d'un agent, d'après le type d'agent que le chef a appelé. */
@@ -49,11 +56,15 @@ export function roleOfType(type: string): Role {
 /** Les prénoms des robots, par métier (jamais deux fois le même dans une mission). */
 export const NAMES: Record<Role, string[]> = {
   chef: ['Max'],
-  recherche: ['Iris', 'Hugo', 'Léa', 'Malo', 'Zoé', 'Noé', 'Inès', 'Tom', 'Jade', 'Sacha', 'Lou', 'Nils'],
-  code: ['Ada', 'Linus', 'Grace', 'Alan', 'Margaret', 'Dennis'],
-  design: ['Frida', 'Coco', 'Henri', 'Sonia', 'Saul'],
+  purview: ['Satya', 'Bill', 'Paul', 'Amy', 'Brad', 'Judson'],
+  slack: ['Stewart', 'Cal', 'Serguei', 'April', 'Denise'],
+  gws: ['Larry', 'Sergey', 'Sundar', 'Diane', 'Ruth'],
   redaction: ['Colette', 'Victor', 'Simone', 'Jules', 'George'],
-  analyse: ['Marie', 'Blaise', 'Émilie', 'Gaspard', 'Ada'],
+  code: ['Ada', 'Linus', 'Grace', 'Alan', 'Margaret', 'Dennis'],
+  review: ['Marie', 'Blaise', 'Émilie', 'Gaspard', 'Edsger'],
+  recherche: ['Iris', 'Hugo', 'Léa', 'Malo', 'Zoé', 'Noé', 'Inès', 'Tom', 'Jade', 'Sacha', 'Lou', 'Nils'],
+  docreview: ['Agatha', 'Hercule', 'Sherlock', 'Jessica'],
+  security: ['Bruce', 'Kevin', 'Moxie', 'Whitfield'],
   renfort: ['Bob', 'Lulu', 'Gaston', 'Nina', 'Momo', 'Kiki'],
 };
 
@@ -67,7 +78,7 @@ export const host = (u: unknown) => {
 };
 
 const MCP_NAMES: Record<string, string> = {
-  gmail: 'Gmail', google_drive: 'Google Drive', notion: 'Notion', google_calendar: 'Google Agenda', calendar: 'Google Agenda',
+  gmail: 'Gmail', google_drive: 'Google Drive', notion: 'Notion', google_calendar: 'Google 캘린더', calendar: 'Google 캘린더',
   slack: 'Slack', github: 'GitHub', stripe: 'Stripe', hubspot: 'HubSpot', airtable: 'Airtable',
 };
 
@@ -83,29 +94,29 @@ export function mcpName(tool: string): { server: string; action: string } {
 export function describeAct(tool: string, input: Record<string, unknown> | undefined): { kind: ActKind; label: string; detail: string } {
   const i = input ?? {};
   switch (tool) {
-    case 'WebSearch': return { kind: 'search', label: `Je cherche « ${cut(i.query, 44)} »`, detail: String(i.query ?? '') };
-    case 'WebFetch': return { kind: 'web', label: `Je lis ${host(i.url)}`, detail: String(i.url ?? '') };
-    case 'Read': return { kind: 'read', label: `Je lis ${cut(base(i.file_path), 36)}`, detail: String(i.file_path ?? '') };
-    case 'Glob': return { kind: 'read', label: 'Je fouille le dossier', detail: String(i.pattern ?? '') };
-    case 'Grep': return { kind: 'read', label: `Je cherche « ${cut(i.pattern, 30)} »`, detail: `${i.pattern ?? ''}${i.path ? ' dans ' + i.path : ''}` };
-    case 'LS': return { kind: 'read', label: 'Je regarde le dossier', detail: String(i.path ?? '') };
-    case 'Write': return { kind: 'write', label: `J’écris ${cut(base(i.file_path), 36)}`, detail: String(i.file_path ?? '') };
+    case 'WebSearch': return { kind: 'search', label: `« ${cut(i.query, 44)} » 검색 중`, detail: String(i.query ?? '') };
+    case 'WebFetch': return { kind: 'web', label: `${host(i.url)} 읽는 중`, detail: String(i.url ?? '') };
+    case 'Read': return { kind: 'read', label: `${cut(base(i.file_path), 36)} 읽는 중`, detail: String(i.file_path ?? '') };
+    case 'Glob': return { kind: 'read', label: '폴더를 뒤지는 중', detail: String(i.pattern ?? '') };
+    case 'Grep': return { kind: 'read', label: `« ${cut(i.pattern, 30)} » 찾는 중`, detail: `${i.pattern ?? ''}${i.path ? ' · ' + i.path : ''}` };
+    case 'LS': return { kind: 'read', label: '폴더를 살펴보는 중', detail: String(i.path ?? '') };
+    case 'Write': return { kind: 'write', label: `${cut(base(i.file_path), 36)} 쓰는 중`, detail: String(i.file_path ?? '') };
     case 'Edit':
-    case 'MultiEdit': return { kind: 'edit', label: `Je retouche ${cut(base(i.file_path), 34)}`, detail: String(i.file_path ?? '') };
-    case 'NotebookEdit': return { kind: 'edit', label: `Je retouche ${cut(base(i.notebook_path), 34)}`, detail: String(i.notebook_path ?? '') };
+    case 'MultiEdit': return { kind: 'edit', label: `${cut(base(i.file_path), 34)} 고치는 중`, detail: String(i.file_path ?? '') };
+    case 'NotebookEdit': return { kind: 'edit', label: `${cut(base(i.notebook_path), 34)} 고치는 중`, detail: String(i.notebook_path ?? '') };
     case 'Bash': {
       const c = String(i.command ?? '').replace(/\s+/g, ' ').trim();
-      return { kind: 'bash', label: `Je lance ${c.length <= 34 ? `« ${c} »` : cut(i.description || c, 40)}`, detail: String(i.command ?? '') };
+      return { kind: 'bash', label: `${c.length <= 34 ? `« ${c} »` : cut(i.description || c, 40)} 실행 중`, detail: String(i.command ?? '') };
     }
-    case 'TodoWrite': return { kind: 'plan', label: 'Je mets le plan à jour', detail: '' };
-    case 'Skill': return { kind: 'skill', label: `J’applique la méthode ${cut(i.skill ?? i.name, 24)}`, detail: String(i.args ?? '') };
-    case 'ToolSearch': return { kind: 'other', label: 'Je cherche le bon outil', detail: String(i.query ?? '') };
+    case 'TodoWrite': return { kind: 'plan', label: '계획을 업데이트하는 중', detail: '' };
+    case 'Skill': return { kind: 'skill', label: `${cut(i.skill ?? i.name, 24)} 방법을 쓰는 중`, detail: String(i.args ?? '') };
+    case 'ToolSearch': return { kind: 'other', label: '알맞은 도구를 찾는 중', detail: String(i.query ?? '') };
   }
   if (tool.startsWith('mcp__')) {
     const { server, action } = mcpName(tool);
-    return { kind: 'mcp', label: `Je passe par ${server}`, detail: action };
+    return { kind: 'mcp', label: `${server} 사용 중`, detail: action };
   }
-  return { kind: 'other', label: `J’utilise ${tool}`, detail: '' };
+  return { kind: 'other', label: `${tool} 사용 중`, detail: '' };
 }
 
 export const emptyStats = (): MissionStats => ({ agents: 0, searches: 0, pages: 0, reads: 0, writes: 0, commands: 0 });
@@ -144,20 +155,20 @@ export function permissionText(tool: string, input: Record<string, unknown> | un
   if (tool === 'Bash') {
     const c = readableCommand(i.command, folder);
     const full = c.length > 0 && c.length <= FULL_MAX && !c.includes('\n');
-    return { label: `Je peux lancer « ${full ? c : cut(c, 48)} » ?`, detail: c, full };
+    return { label: `« ${full ? c : cut(c, 48)} » 실행해도 될까요?`, detail: c, full };
   }
   if (tool === 'Write' || tool === 'Edit' || tool === 'MultiEdit' || tool === 'NotebookEdit') {
     const raw = String(i.file_path ?? i.notebook_path ?? '');
     const rel = relToFolder(raw, folder);
     const inside = !!folder && raw.startsWith(folder + '/') && !rel.includes('..');
-    return { label: `Je peux ${tool === 'Write' ? 'écrire' : 'modifier'} ${inside ? rel : raw} ?`, detail: raw, full: inside && rel.length <= FULL_MAX };
+    return { label: `${inside ? rel : raw} ${tool === 'Write' ? '파일을 써도' : '파일을 고쳐도'} 될까요?`, detail: raw, full: inside && rel.length <= FULL_MAX };
   }
-  if (tool === 'WebFetch') return { label: `Je peux lire ${host(i.url)} ?`, detail: String(i.url ?? ''), full: false };
+  if (tool === 'WebFetch') return { label: `${host(i.url)} 읽어도 될까요?`, detail: String(i.url ?? ''), full: false };
   const detail = relToFolder(JSON.stringify(i, null, 2), folder);
   const clipped = detail.length > 1500 ? detail.slice(0, 1499) + '…' : detail;
   if (tool.startsWith('mcp__')) {
     const { server, action } = mcpName(tool);
-    return { label: `Je peux passer par ${server} (${action}) ?`, detail: clipped, full: false };
+    return { label: `${server} (${action}) 사용해도 될까요?`, detail: clipped, full: false };
   }
-  return { label: `Je peux utiliser ${tool} ?`, detail: clipped, full: false };
+  return { label: `${tool} 사용해도 될까요?`, detail: clipped, full: false };
 }

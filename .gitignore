@@ -6,3 +6,7 @@ dist/
 .env.*
 .vscode/
 .idea/
+
+# Impeccable (fichiers de session)
+.impeccable/mocks/
+.impeccable/questions/
