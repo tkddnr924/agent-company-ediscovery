@@ -513,7 +513,7 @@ export class World {
 
   /** Pour la visite guidée sans mission : un agent par coin, assis à son bureau, qui travaille. */
   demoTeam(on: boolean) {
-    const demo: [string, Role, string][] = [['demo-1', 'purview', 'Satya'], ['demo-2', 'slack', 'Stewart'], ['demo-3', 'gws', 'Sundar'], ['demo-4', 'code', 'Ada'], ['demo-5', 'review', 'Marie'], ['demo-6', 'recherche', 'Iris'], ['demo-7', 'redaction', 'Colette']];
+    const demo: [string, Role, string][] = [['demo-1', 'everlaw', 'AJ'], ['demo-2', 'purview', 'Satya'], ['demo-3', 'slack', 'Stewart'], ['demo-4', 'code', 'Ada'], ['demo-5', 'forensics', 'Dana'], ['demo-6', 'ediscovery', 'Agatha'], ['demo-7', 'redaction', 'Colette']];
     if (on) {
       for (const [id, role, name] of demo) {
         if (this.actors.has(id)) continue;

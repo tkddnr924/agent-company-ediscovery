@@ -13,7 +13,7 @@ export function Strips() {
     return (
       <div className="strips">
         <div className="legend">
-          {(['purview', 'slack', 'gws', 'redaction', 'docreview', 'code', 'review', 'security', 'recherche', 'renfort'] as const).map((r) => (
+          {(['everlaw', 'purview', 'slack', 'gws', 'ediscovery', 'forensics', 'redaction', 'code', 'review', 'security', 'recherche', 'renfort'] as const).map((r) => (
             <RoleName key={r} role={r} />
           ))}
         </div>

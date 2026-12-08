@@ -41,16 +41,22 @@ export interface Zone { role: Role; label: string; x: number; y: number; w: numb
 
 /** Les coins du bureau (le tapis au sol et l'étiquette). */
 export const ZONES: Zone[] = [
-  { role: 'recherche', label: 'Research', x: 1, y: 3, w: 6, h: 3 },
-  { role: 'purview', label: 'Purview', x: 1, y: 6, w: 3, h: 3 },
-  { role: 'docreview', label: 'Doc QA', x: 4, y: 6, w: 3, h: 3 },
-  { role: 'redaction', label: 'Docs', x: 1, y: 10, w: 6, h: 3 },
-  { role: 'gws', label: 'GWS', x: 7, y: 10, w: 3, h: 3 },
-  { role: 'renfort', label: 'Misc', x: 12, y: 10, w: 3, h: 3 },
-  { role: 'code', label: 'Code', x: 15, y: 3, w: 6, h: 3 },
-  { role: 'review', label: 'Review', x: 15, y: 6, w: 6, h: 3 },
-  { role: 'slack', label: 'Slack', x: 15, y: 10, w: 3, h: 3 },
-  { role: 'security', label: 'Security', x: 18, y: 10, w: 3, h: 3 },
+  // 1구역 : les plateformes
+  { role: 'everlaw', label: 'Everlaw', x: 1, y: 3, w: 3, h: 3 },
+  { role: 'purview', label: 'Purview', x: 4, y: 3, w: 3, h: 3 },
+  { role: 'slack', label: 'Slack', x: 1, y: 6, w: 3, h: 3 },
+  { role: 'gws', label: 'GWS', x: 4, y: 6, w: 3, h: 3 },
+  // 2구역 : QA, code, recherche, divers
+  { role: 'review', label: 'QA', x: 15, y: 3, w: 3, h: 3 },
+  { role: 'code', label: 'Code', x: 18, y: 3, w: 3, h: 3 },
+  { role: 'recherche', label: 'Research', x: 15, y: 6, w: 3, h: 3 },
+  { role: 'renfort', label: 'Misc', x: 18, y: 6, w: 3, h: 3 },
+  // 3구역 : sécurité et forensique
+  { role: 'security', label: 'Security', x: 1, y: 10, w: 3, h: 3 },
+  { role: 'forensics', label: 'Forensics', x: 4, y: 10, w: 3, h: 3 },
+  // 4구역 : eDiscovery et documents
+  { role: 'ediscovery', label: 'eDiscovery', x: 12, y: 10, w: 4, h: 3 },
+  { role: 'redaction', label: 'Docs', x: 16, y: 10, w: 5, h: 3 },
   { role: 'chef', label: 'Max, chef de projet', x: 9, y: 6, w: 4, h: 3 },
 ];
 
@@ -64,19 +70,18 @@ function desk(role: Role, tx: number, ty: number) {
   seats.push({ id: `seat-${id}`, role, tile: [tx, ty - 1], x: (tx + 1) * T, y: ty * T - 1, deskId: id });
 }
 
-// Colonne de gauche : recherche ; Purview et relecture des documents ; documents
-for (const tx of [1, 3, 5]) desk('recherche', tx, 5);
-desk('purview', 1, 8);
-desk('docreview', 4, 8);
-for (const tx of [1, 3, 5]) desk('redaction', tx, 12);
-// Colonne de droite : code ; revue de code ; Slack et sécurité
-for (const tx of [15, 17, 19]) desk('code', tx, 5);
-for (const tx of [15, 17, 19]) desk('review', tx, 8);
-desk('slack', 15, 12);
-desk('security', 18, 12);
-// De part et d'autre de l'entrée : Google Workspace et les tâches diverses
-desk('gws', 7, 12);
-desk('renfort', 12, 12);
+desk('everlaw', 1, 5);
+desk('purview', 4, 5);
+desk('slack', 1, 8);
+desk('gws', 4, 8);
+desk('review', 15, 5);
+desk('code', 18, 5);
+desk('recherche', 15, 8);
+desk('renfort', 18, 8);
+desk('security', 1, 12);
+desk('forensics', 4, 12);
+for (const tx of [12, 14]) desk('ediscovery', tx, 12);
+for (const tx of [16, 18]) desk('redaction', tx, 12);
 
 // Le bureau du chef, face à toi
 furn.push({ id: 'chefDesk', kind: 'chefDesk', tx: 9, ty: 7, w: 4, h: 1, role: 'chef' });

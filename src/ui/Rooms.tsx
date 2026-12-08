@@ -280,7 +280,7 @@ function TeamRoom({ role }: { role?: Role }) {
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => { if (tab === 'history' && connection === 'live') send({ t: 'team_history' }); }, [tab, connection, send]);
   const working = (r: Role) => [...world.actors.values()].filter((a) => a.role === r && a.seated).length;
-  const roles: Role[] = ['chef', 'purview', 'slack', 'gws', 'redaction', 'docreview', 'code', 'review', 'security', 'recherche', 'renfort'];
+  const roles: Role[] = ['chef', 'everlaw', 'purview', 'slack', 'gws', 'ediscovery', 'forensics', 'redaction', 'code', 'review', 'security', 'recherche', 'renfort'];
   const missions = useMemo(() => {
     const m = new Map<string, { title: string; at: number; entries: NonNullable<typeof history> }>();
     for (const e of history ?? []) {
