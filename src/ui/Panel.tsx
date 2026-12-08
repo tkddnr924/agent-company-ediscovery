@@ -59,16 +59,6 @@ function Welcome() {
   return (
     <>
       <section className="card">
-        <h3>이렇게 작동해요</h3>
-        <ol className="steps">
-          <li><b>Max에게 원하는 걸 말해요.</b> 키보드로도, 목소리로도 돼요.</li>
-          <li><b>Max가 계획을 짜고 팀을 불러요.</b> 각 부서 에이전트가 자기 자리로 가요.</li>
-          <li><b>일하는 모습을 지켜봐요.</b> 말풍선은 에이전트가 지금 실제로 하는 일이에요.</li>
-          <li><b>결과물을 받아요.</b> 파일은 결과물 목록과 미션 폴더에 저장돼요.</li>
-        </ol>
-        <p className="small muted">모두 진짜 Claude Code 에이전트예요. 내 구독으로 돌아가요.</p>
-      </section>
-      <section className="card">
         <h3>미션 예시</h3>
         <div className="chips col">
           {EXAMPLES.map((e) => (
