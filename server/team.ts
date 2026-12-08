@@ -3,28 +3,53 @@
 // ses consignes et seulement les outils de son métier : le chercheur va sur internet, le développeur
 // lance des commandes, le rédacteur écrit… C'est ce qui permet au bureau de montrer qui fait quoi.
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ROLE_TOOLS, ROLES } from '../shared/activity.ts';
 import type { Role, Settings } from '../shared/protocol.ts';
 
-/** Les skills d'écriture installées dans le projet (.claude/skills), appliquées par Max et le service documents. */
-const WRITING_SKILLS = ['i-have-adhd', 'ponytail', 'humanizer'];
+/** Les skills installées dans le projet. L'équipe peut lire ce dossier (--add-dir) pour leurs fichiers de référence. */
+export const SKILLS_DIR = fileURLToPath(new URL('../.claude/skills/', import.meta.url));
 
-function writingRules(): string {
+/** Le texte des skills (sans l'en-tête YAML), avec le dossier où trouver leurs fichiers de référence. */
+function skillsText(names: string[]): string {
   const parts: string[] = [];
-  for (const name of WRITING_SKILLS) {
-    const file = new URL(`../.claude/skills/${name}/SKILL.md`, import.meta.url);
+  for (const name of names) {
+    const file = `${SKILLS_DIR}${name}/SKILL.md`;
     if (!existsSync(file)) continue;
-    parts.push(`### ${name}\n${readFileSync(file, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()}`);
+    parts.push(`### ${name} (참고 파일: ${SKILLS_DIR}${name}/)\n${readFileSync(file, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()}`);
   }
-  if (!parts.length) return '';
-  return `\n\n## 글쓰기 스킬 (답변과 문서에 항상 적용)
+  return parts.join('\n\n');
+}
+
+/** Les skills d'écriture, appliquées par Max et le service documents. */
+const WRITING_SKILLS = ['i-have-adhd', 'ponytail', 'humanizer'];
+const writingText = skillsText(WRITING_SKILLS);
+const WRITING = writingText && `\n\n## 글쓰기 스킬 (답변과 문서에 항상 적용)
 아래 지침을 사장님에게 하는 답변과 네가 쓰는 모든 문서에 적용해. 지침의 예시가 영어여도 결과물은 한국어로 써.
 지침이 슬래시 명령(/이름)이나 켜고 끄는 방법을 말하면 무시해: 항상 켜져 있어. 코드 작업 지침은 코드를 다룰 때만 적용해.
 
-${parts.join('\n\n')}`;
-}
+${writingText}`;
 
-const WRITING = writingRules();
+/** Les skills de métier de chaque service. */
+const ROLE_SKILLS: Partial<Record<Role, string[]>> = {
+  everlaw: ['everlaw'],
+  purview: ['purview-ediscovery', 'purview-audit', 'purview-for-m365', 'kql'],
+  ediscovery: ['legal-hold', 'privilege-log-review', 'legal-risk-assessment'],
+  forensics: ['acquiring-disk-image-with-dd-and-dcfldd', 'incident-response'],
+  security: ['security-review', 'pii-detect'],
+  review: ['code-review'],
+  redaction: ['legal-writing', 'docx'],
+  code: ['powershell-master'],
+};
+
+function roleSkills(role: Role): string {
+  const text = skillsText(ROLE_SKILLS[role] ?? []);
+  return text && `\n\n## 업무 스킬 (네 일에 맞는 지침)
+아래 지침을 네 일에 적용해. 결과물은 항상 한국어로 써. 지침이 슬래시 명령이나 설치를 말하면 무시해.
+지침이 참고 파일(references/ 등)을 가리키면, 괄호 안의 폴더에서 Read로 열어 봐. 그 폴더는 읽기만 하고 아무것도 쓰지 마.
+
+${text}`;
+}
 
 const COMMON = `
 너는 eDiscovery(전자증거개시) 전문 "에이전트 사무실"의 팀원이야. 팀의 궁극적인 목표는 eDiscovery: 소송·조사·감사에 필요한 전자 데이터를 식별, 보존(Legal Hold), 수집, 검색, 검토, 내보내기하는 일을 정확하고 방어 가능하게(defensible) 해내는 거야. 프로젝트 매니저 Max가 너에게 구체적인 일을 맡겼어. 빠르고 꼼꼼하게 끝내고 보고해.
@@ -113,7 +138,7 @@ export function agentsJson(settings: Settings): string {
   for (const m of TEAM) {
     out[ROLES[m.role].type] = {
       description: m.description,
-      prompt: `${m.prompt}\n\n${COMMON}${m.writing ? WRITING : ''}`,
+      prompt: `${m.prompt}\n\n${COMMON}${m.writing ? WRITING : ''}${roleSkills(m.role)}`,
       tools: ROLE_TOOLS[m.role],
       model: settings.teamModel || 'sonnet',
     };

@@ -50,6 +50,8 @@ export interface ProcessOptions {
   agents: string;
   /** les consignes du chef, ajoutées à celles de Claude Code */
   appendSystemPrompt: string;
+  /** des dossiers en plus que l'équipe peut lire (les skills) */
+  addDirs: string[];
   useApiKey: boolean;
 }
 
@@ -82,6 +84,7 @@ export class ClaudeProcess {
       '--restricted', '--tools', o.tools.join(','),
       '--agents', o.agents,
       '--append-system-prompt', o.appendSystemPrompt];
+    for (const d of o.addDirs) args.push('--add-dir', d);
     if (o.model) args.push('--model', o.model);
     if (o.resume) args.push('--resume', o.resume);
     if (o.allowedTools.length) args.push('--allowedTools', o.allowedTools.join(','));

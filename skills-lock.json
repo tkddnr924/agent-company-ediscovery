@@ -1,10 +1,38 @@
 {
   "skills": {
+    "acquiring-disk-image-with-dd-and-dcfldd": {
+      "commit": "54a798831d2266a3ca61ce68a7acb80b81160d57",
+      "computedHash": "919e6465cb0901820bbc95aef6941222f817589ef312258394e0d0b4b2799e43",
+      "skillPath": "skills/acquiring-disk-image-with-dd-and-dcfldd/SKILL.md",
+      "source": "mukul975/Anthropic-Cybersecurity-Skills",
+      "sourceType": "github"
+    },
+    "code-review": {
+      "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+      "computedHash": "0754aabfc90c431bd4c6136283c4f950deaec881673747d2e4ea01c5d6081e39",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "docx": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "20881307726dc87b9a1b0b2f9770ae869c2753081faedb5f89249d89a94e30a2",
+      "skillPath": "skills/docx/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
     "emil-design-eng": {
       "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "computedHash": "e1b377ccde1d32743d1d3f7d8626629deb8055c9114d180c184697928cc66cc6",
       "skillPath": "skills/emil-design-eng/SKILL.md",
       "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "everlaw": {
+      "commit": "f484c8265e70ec910a57342389cca5c5de7d8167",
+      "computedHash": "8cc845e5f209bbc05061ccfc748a93785e6be0631fc80c1ae4ee5aaae962cf61",
+      "skillPath": "skills/everlaw/SKILL.md",
+      "source": "membranedev/application-skills",
       "sourceType": "github"
     },
     "find-skills": {
@@ -42,11 +70,95 @@
       "source": "pbakaus/impeccable",
       "sourceType": "github"
     },
+    "incident-response": {
+      "commit": "dd766e19e97d2aec04c83df34fbde08760e13171",
+      "computedHash": "839eb81753758b57b05d0beeeb49cbd2287c996085b3c9a0b91405ac89c3e7c4",
+      "skillPath": "engineering/skills/incident-response/SKILL.md",
+      "source": "anthropics/knowledge-work-plugins",
+      "sourceType": "github"
+    },
+    "kql": {
+      "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+      "computedHash": "4f5845f7cca08cae2e1689ef5dc1e2bc8a2b2ce033c19f62ceeab500078dc4cf",
+      "skillPath": ".github/skills/kql/SKILL.md",
+      "source": "microsoft/skills",
+      "sourceType": "github"
+    },
+    "legal-hold": {
+      "commit": "4a6c651889c97cc9140580363c73e0eb17379c2b",
+      "computedHash": "835e4a4a8f178e611f224c48cd5a6830bf435a8858cc0d36c711daf590cf4c3a",
+      "skillPath": "litigation-legal/skills/legal-hold/SKILL.md",
+      "source": "anthropics/claude-for-legal",
+      "sourceType": "github"
+    },
+    "legal-risk-assessment": {
+      "commit": "dd766e19e97d2aec04c83df34fbde08760e13171",
+      "computedHash": "b3f02b18987b10b7f8c50b10fd2012afdc7e5b9c6581323978bcd431a5a535ad",
+      "skillPath": "legal/skills/legal-risk-assessment/SKILL.md",
+      "source": "anthropics/knowledge-work-plugins",
+      "sourceType": "github"
+    },
+    "legal-writing": {
+      "commit": "4a6c651889c97cc9140580363c73e0eb17379c2b",
+      "computedHash": "f9be8cedcbd0fd74d0dec38b2d3bbf99b1e8abb911e292820f3303dbedc2a868",
+      "skillPath": "law-student/skills/legal-writing/SKILL.md",
+      "source": "anthropics/claude-for-legal",
+      "sourceType": "github"
+    },
+    "pii-detect": {
+      "commit": "097b09ae850a71b8fda938f49469e35b9c1f8d91",
+      "computedHash": "16f99125253fa210e9cb3827f5cc51d0b1ac542f6a1127ad7d04e8f579f53a03",
+      "skillPath": "plugins/ruflo-aidefence/skills/pii-detect/SKILL.md",
+      "source": "ruvnet/ruflo",
+      "sourceType": "github"
+    },
     "ponytail": {
       "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
       "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
       "skillPath": "skills/ponytail/SKILL.md",
       "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "powershell-master": {
+      "commit": "5a1b1123b9e50aa9a66a61005ca6fe012cc7442d",
+      "computedHash": "11d50138a0212b24b8da6a14878a2d0c1972ee91f4b5eff624d26fec02ab7137",
+      "skillPath": "plugins/powershell-master/skills/powershell-master/SKILL.md",
+      "source": "JosiahSiegel/claude-plugin-marketplace",
+      "sourceType": "github"
+    },
+    "privilege-log-review": {
+      "commit": "4a6c651889c97cc9140580363c73e0eb17379c2b",
+      "computedHash": "f14ac333b625bfca60efcc7b02f5fe155fe568c33a637df3252f94edff41cf0b",
+      "skillPath": "litigation-legal/skills/privilege-log-review/SKILL.md",
+      "source": "anthropics/claude-for-legal",
+      "sourceType": "github"
+    },
+    "purview-audit": {
+      "commit": "02e37e1977773e6897cc3d60710b6c766c233e90",
+      "computedHash": "696e65766ff43b55e08d0fc45873ea78b4248d8bd0ee04ce64dd1a88abaab14f",
+      "skillPath": "skills/purview-audit/SKILL.md",
+      "source": "vinayaklatthe/microsoft-security-skills",
+      "sourceType": "github"
+    },
+    "purview-ediscovery": {
+      "commit": "02e37e1977773e6897cc3d60710b6c766c233e90",
+      "computedHash": "c541b8c110e2edd40f0b0bd39eea367bcbb14e9a5488f01673a82c12fd9472ef",
+      "skillPath": "skills/purview-ediscovery/SKILL.md",
+      "source": "vinayaklatthe/microsoft-security-skills",
+      "sourceType": "github"
+    },
+    "purview-for-m365": {
+      "commit": "02e37e1977773e6897cc3d60710b6c766c233e90",
+      "computedHash": "28265170104aea694ac0122be729d368ef307a6c2cecc664176d28b5fea6b9ed",
+      "skillPath": "skills/purview-for-m365/SKILL.md",
+      "source": "vinayaklatthe/microsoft-security-skills",
+      "sourceType": "github"
+    },
+    "security-review": {
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "computedHash": "4af8c6b37142b46cbbca40d5f5e6c505699b8785486a7306faf1b79dcce7ff47",
+      "skillPath": "skills/security-review/SKILL.md",
+      "source": "getsentry/skills",
       "sourceType": "github"
     },
     "ui-ux-pro-max": {

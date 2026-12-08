@@ -45,9 +45,14 @@ Node 22.18 이상이 서버 TypeScript를 바로 실행해요(타입 제거). `s
 
 ## 스킬 (`.claude/skills/`)
 
-- **글쓰기 스킬**: `i-have-adhd`, `ponytail`, `humanizer`. 사무실 에이전트는 `--restricted`로 돌아서 스킬 폴더를 직접 못 읽어요.
-  그래서 `server/team.ts`의 `writingRules()`가 서버 시작 때 세 SKILL.md를 읽어서 **Max와 문서 작업 부서** 지시문에 붙여요.
-  스킬을 바꾸면 서버를 다시 시작하세요. 다른 부서에 적용하려면 `TEAM` 항목에 `writing: true`를 넣어요(토큰이 늘어요).
+- 사무실 에이전트는 `--restricted`로 돌아서 스킬을 스스로 찾지 못해요. 그래서 `server/team.ts`가 서버 시작 때 SKILL.md를 읽어
+  지시문에 붙이고, 참고 파일을 읽을 수 있게 `.claude/skills/`를 `--add-dir`로 열어 줘요. 스킬을 바꾸면 서버를 다시 시작하세요.
+- **글쓰기 스킬**: `i-have-adhd`, `ponytail`, `humanizer` → Max와 문서 작업 부서(`TEAM` 항목의 `writing: true`).
+- **업무 스킬**(`ROLE_SKILLS`): Everlaw `everlaw` · Purview `purview-ediscovery`, `purview-audit`, `purview-for-m365`, `kql` ·
+  eDiscovery `legal-hold`, `privilege-log-review`, `legal-risk-assessment` · Forensics `acquiring-disk-image-with-dd-and-dcfldd`,
+  `incident-response` · 보안 `security-review`, `pii-detect` · QA `code-review` · 문서 작업 `legal-writing`, `docx` ·
+  코드 `powershell-master`. 부서를 부를 때마다 이 내용이 들어가서 토큰이 늘어요.
+- **find-skills**: 부서에 맞는 스킬을 찾을 때 써요(`npx skills find <키워드>`).
 - **디자인 스킬**: `impeccable`, `frontend-design`, `emil-design-eng`, `ui-ux-pro-max`, `unslop`. 이 저장소에서 Claude Code로 UI를 고칠 때 써요.
   디자인 방향은 "카테고리 표준"(Linear, Vercel, Raycast 수준)이에요. 제품 정보는 `PRODUCT.md`.
 - 스킬 버전은 `skills-lock.json`에 있어요. 업데이트: `npx skills update`.
