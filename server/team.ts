@@ -32,7 +32,6 @@ ${writingText}`;
 
 /** Les skills de métier de chaque service. */
 const ROLE_SKILLS: Partial<Record<Role, string[]>> = {
-  everlaw: ['everlaw'],
   purview: ['purview-ediscovery', 'purview-audit', 'purview-for-m365', 'kql'],
   ediscovery: ['legal-hold', 'privilege-log-review', 'legal-risk-assessment'],
   forensics: ['acquiring-disk-image-with-dd-and-dcfldd', 'incident-response'],

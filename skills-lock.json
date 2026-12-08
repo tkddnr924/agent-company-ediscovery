@@ -28,13 +28,6 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
-    "everlaw": {
-      "commit": "f484c8265e70ec910a57342389cca5c5de7d8167",
-      "computedHash": "8cc845e5f209bbc05061ccfc748a93785e6be0631fc80c1ae4ee5aaae962cf61",
-      "skillPath": "skills/everlaw/SKILL.md",
-      "source": "membranedev/application-skills",
-      "sourceType": "github"
-    },
     "find-skills": {
       "commit": "fc1cc73bceaeba2ffa1d1d8f8a0096663f504c6b",
       "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
