@@ -7,7 +7,6 @@ import './office.css';
 import { App } from './App.tsx';
 import { applySound } from './audio/sound.ts';
 import { camera, world } from './engine/instance.ts';
-import { jukebox } from './audio/music.ts';
 import { party } from './ui/interact.ts';
 import { startTour } from './ui/tour.ts';
 import { perf } from './ui/Office.tsx';
@@ -16,6 +15,6 @@ import { useOffice } from './state/store.ts';
 
 applySound(useOffice.getState().sound);
 // pour les tests et les captures : rejouer une mission depuis la console
-(window as unknown as { __bureau: unknown }).__bureau = { playReplay, useOffice, world, perf, camera, jukebox, party, startTour };
+(window as unknown as { __bureau: unknown }).__bureau = { playReplay, useOffice, world, perf, camera, party, startTour };
 connect();
 createRoot(document.getElementById('root')!).render(<App />);

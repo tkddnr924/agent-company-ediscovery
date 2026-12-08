@@ -483,7 +483,7 @@ function binSprite(): Sprite {
   return { c, ox: 4, oy: 5, sort: 15 };
 }
 
-/** Le jukebox : une arche de néons (allumés par le moteur quand la musique joue), un vinyle, une grille. */
+/** Le jukebox (décoration) : une arche de néons éteints, un vinyle, une grille. */
 function jukeboxSprite(): Sprite {
   const c = makeCanvas(32, 38);
   const g = g2d(c);
@@ -494,10 +494,16 @@ function jukeboxSprite(): Sprite {
   }
   rect(g, 1, 15, 30, 19, '#8a5530');
   vline(g, 30, 8, 26, '#6a3f22');
-  // l'intérieur de l'arche (les néons sont dessinés par-dessus)
+  // l'intérieur de l'arche, et ses néons éteints
   for (let y = 3; y < 16; y++) {
     const half = Math.round(Math.sqrt(Math.max(0, 12 * 12 - (15 - y) * (15 - y))));
     rect(g, 16 - half, y, half * 2, 1, '#2a1f2a');
+  }
+  for (const [r, dim] of [[11, '#5a2a3e'], [9, '#5a3a24'], [7, '#1f3e4a']] as const) {
+    for (let a = 0; a <= 16; a++) {
+      const ang = Math.PI + (a / 16) * Math.PI;
+      rect(g, 16 + Math.round(Math.cos(ang) * r), 15 + Math.round(Math.sin(ang) * r), 1, 1, dim);
+    }
   }
   // la fenêtre du disque
   rect(g, 6, 16, 20, 9, '#c9cbd6');

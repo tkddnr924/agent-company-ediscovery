@@ -54,7 +54,6 @@ export function TopBar() {
   const filming = useOffice((s) => s.filming);
   const sound = useOffice((s) => s.sound);
   const tod = useOffice((s) => s.tod);
-  const musicOn = useOffice((s) => s.music.playing);
   useTick(busySince !== null);
   const elapsed = workMs + (busySince ? Date.now() - busySince : 0);
   const done = plan.filter((p) => p.status === 'completed').length;
@@ -124,7 +123,6 @@ export function TopBar() {
           <Tool icon="history" label="지난 미션 (H)" onClick={() => open({ historyOpen: true })} />
         </div>
         <div className="tool-group">
-          <Tool icon="music" label="주크박스 (J)" on={musicOn} onClick={() => open({ modal: { kind: 'jukebox' } })} />
           <Tool icon={TOD_ICON[tod]} label={`사무실 시간: ${TOD_LABEL[tod]} (N)`} onClick={() => { sfx('click'); const n = TOD_NEXT[tod]; useOffice.setState({ tod: n }); savePref('tod', n); }} />
           <Tool icon={sound ? 'volume' : 'mute'} label={sound ? '소리 끄기 (M)' : '소리 켜기 (M)'} onClick={() => toggle('sound')} />
         </div>

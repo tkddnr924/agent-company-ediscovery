@@ -107,11 +107,6 @@ export class World {
   lampsOff = new Set<string>();
   /** le mode soirée (boule à facettes, tout le monde danse) */
   discoUntil = 0;
-  /** la musique du jukebox : est-ce qu'elle joue, et l'énergie des basses (0 à 1) */
-  musicOn = false;
-  musicLevel = 0;
-  bobUntil = 0;
-  private noteAt = 0;
   private steamAt = 0;
   private waveAt = 6;
   rosterVersion = 0;
@@ -441,12 +436,6 @@ export class World {
     if (this.time > this.steamAt) { this.steamAt = this.time + 0.35; this.fx.steam(16 * T + 11, 13 * T + 4); }
     // le chat
     if (this.cat.update(dt, this.time, this.grid, (x, y) => this.fx.floatIcon(x, y, 'zzz'))) moving = true;
-    // le jukebox : des notes qui s'envolent quand il joue
-    if (this.musicOn && this.time > this.noteAt) {
-      this.noteAt = this.time + 0.7 + Math.random() * 0.5;
-      this.fx.floatIcon(14 * T + 10 + Math.random() * 12, 13 * T + 2, Math.random() < 0.5 ? 'note' : 'note2');
-    }
-    if (this.musicOn) moving = true;
     // le mode soirée : des étincelles, et tout le monde danse
     if (this.time < this.discoUntil) {
       moving = true;
@@ -535,13 +524,6 @@ export class World {
   petCat() {
     this.cat.pet(this.time);
     this.fx.floatIcon(this.cat.x, this.cat.y - 12, 'heart');
-  }
-
-  /** La musique : appelé à chaque image avec l'énergie des basses. */
-  setMusic(on: boolean, level: number, beat: boolean) {
-    this.musicOn = on;
-    this.musicLevel = level;
-    if (beat) this.bobUntil = this.time + 0.12;
   }
 
   private animate(a: Actor, dt: number) {

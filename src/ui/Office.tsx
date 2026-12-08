@@ -5,7 +5,6 @@ import { ROLES } from '../../shared/activity.ts';
 import type { ActKind } from '../../shared/protocol.ts';
 import { camera, director, renderer, timeOfDay, world } from '../engine/instance.ts';
 import { hitAt, type Hit } from '../engine/hits.ts';
-import { jukebox } from '../audio/music.ts';
 import { interact } from './interact.ts';
 import { H, W } from '../engine/layout.ts';
 import { sfx } from '../audio/sfx.ts';
@@ -111,12 +110,8 @@ export function Office() {
       director.enabled = st.filming && st.cameraAuto && !st.tour;
       director.tick();
       const camMoving = camera.update(dt);
-      // pour filmer le bureau image par image (scripts de capture) : chaque image est dessinée, et le rythme
-      // de la musique vient du film, pas du jukebox
-      const cap = (window as unknown as { __CAPTURE?: { music?: () => { on: boolean; level: number; beat: boolean } } }).__CAPTURE;
-      const m = cap?.music?.();
-      const level = m ? m.level : jukebox.sample();
-      world.setMusic(m ? m.on : jukebox.playing, level, m ? m.beat : jukebox.beat);
+      // pour filmer le bureau image par image (scripts de capture) : chaque image est dessinée
+      const cap = (window as unknown as { __CAPTURE?: unknown }).__CAPTURE;
       if (!cap && acc < (active || camMoving ? 1 / 24 : 1 / 8)) return;
       const t0 = performance.now();
       active = world.update(acc);

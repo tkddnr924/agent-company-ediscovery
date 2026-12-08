@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sfx } from '../audio/sfx.ts';
 import { savePref, useOffice } from '../state/store.ts';
-import { applySound } from '../audio/sound.ts';
 import { FileList } from './Panel.tsx';
 import { fmtDate, fmtDuration, tilde } from './format.ts';
 import { Icon } from './icons.tsx';
@@ -158,7 +157,6 @@ export function SettingsPanel() {
   const send = useOffice((s) => s.send);
   const claude = useOffice((s) => s.claude);
   const dir = useOffice((s) => s.dir);
-  const voiceOn = useOffice((s) => s.voiceOn);
   const cameraAuto = useOffice((s) => s.cameraAuto);
   if (!open) return null;
   const close = () => useOffice.setState({ settingsOpen: false });
@@ -186,7 +184,6 @@ export function SettingsPanel() {
           </div>
           <div className="field">
             <span>연출</span>
-            <label className="radio"><input type="checkbox" checked={voiceOn} onChange={(e) => { useOffice.setState({ voiceOn: e.target.checked }); savePref('voice', e.target.checked); applySound(useOffice.getState().sound); }} /> Max의 목소리 (“시작해요!”, “임무 완료!”, 가이드 투어)</label>
             <label className="radio"><input type="checkbox" checked={cameraAuto} onChange={(e) => { useOffice.setState({ cameraAuto: e.target.checked }); savePref('cameraAuto', e.target.checked); }} /> 촬영 모드에서 카메라가 알아서 움직임을 따라가요</label>
           </div>
           <p className="small muted">설정은 다음 임무부터 적용돼요. 팀은 임무 폴더 안에서만 일해요. 묻지 않고 사무실 밖에서 뭔가 실행하지 않아요.</p>
@@ -197,7 +194,6 @@ export function SettingsPanel() {
             <span><kbd>F</kbd> 촬영 모드</span>
             <span><kbd>C</kbd> 자동 카메라</span>
             <span><kbd>T</kbd> 가이드 투어</span>
-            <span><kbd>J</kbd> 주크박스</span>
             <span><kbd>N</kbd> 낮, 저녁, 밤</span>
             <span><kbd>M</kbd> 소리</span>
             <span><kbd>H</kbd> 지난 임무</span>

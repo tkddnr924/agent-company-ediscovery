@@ -30,7 +30,7 @@ function furnitureLabel(id: string, kind: string, role?: Role): string {
     case 'shelf': return '기록 보관소: 지난 미션들';
     case 'coffee': return '커피 머신';
     case 'bin': return '휴지통';
-    case 'jukebox': return '주크박스';
+    case 'jukebox': return '주크박스 (장식)';
   }
   return id;
 }

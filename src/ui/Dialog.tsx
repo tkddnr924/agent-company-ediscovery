@@ -1,6 +1,6 @@
 // En bas de l'écran, comme dans un jeu de rôle : Max te parle (son texte s'écrit lettre par lettre),
-// et tu lui réponds : au clavier ou à la voix. C'est le seul endroit où taper : une demande, et l'équipe s'y met.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// et tu lui réponds : au clavier. C'est le seul endroit où taper : une demande, et l'équipe s'y met.
+import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ROLES } from '../../shared/activity.ts';
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES, type ImageAttachment } from '../../shared/protocol.ts';
@@ -10,7 +10,6 @@ import { robotSprite } from '../engine/robots.ts';
 import { useOffice } from '../state/store.ts';
 import { Icon } from './icons.tsx';
 import { tidy } from './tidy.ts';
-import { dictationHelp, useDictation } from './voice.ts';
 
 const stripMd = (s: string) =>
   tidy(s).replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -135,8 +134,6 @@ function Composer() {
   const [dragging, setDragging] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const textRef = useRef(text);
-  textRef.current = text;
 
   /** Joindre des images (bouton, coller, glisser-déposer) : formats lus par Claude, 5 Mo et 6 images au plus. */
   const addImages = async (files: File[]) => {
@@ -166,9 +163,6 @@ function Composer() {
     setTimeout(() => area.current?.focus(), 30);
   }, [draft]);
 
-  const getBase = useCallback(() => textRef.current, []);
-  const dict = useDictation(getBase, setText);
-
   const mode: 'new' | 'steer' | 'retouch' = !mission ? 'new' : busy ? 'steer' : 'retouch';
   const placeholder = mode === 'new'
     ? 'Max에게 원하는 걸 말해 주세요… (예: Purview에서 직원 3명 메일에 법적 보존 거는 절차 정리해 줘)'
@@ -178,7 +172,6 @@ function Composer() {
   const submit = () => {
     if (!canSend) return;
     const t = text.trim();
-    if (dict.listening) dict.stop();
     sfx('send');
     const imgs = images.length ? images : undefined;
     if (mode === 'new') send({ t: 'start', prompt: t, images: imgs });
@@ -204,7 +197,7 @@ function Composer() {
           ))}
         </div>
       )}
-      <div className={`composer-row ${dict.listening ? 'listening' : ''}`}>
+      <div className="composer-row">
         <textarea
           ref={area}
           value={text}
@@ -224,15 +217,6 @@ function Composer() {
         <button className="mic" title="이미지 첨부 (붙여넣기, 끌어다 놓기도 돼요)" aria-label="이미지 첨부" disabled={replaying} onClick={() => picker.current?.click()}>
           <Icon name="paperclip" size={18} />
         </button>
-        <button
-          className={`mic ${dict.listening ? 'on' : ''}`}
-          title={dict.listening ? '받아쓰기 멈추기' : '말로 입력하기 (한국어)'}
-          aria-label="말로 입력하기"
-          disabled={replaying}
-          onClick={() => (dict.listening ? dict.stop() : dict.start())}
-        >
-          <Icon name="mic" size={18} />
-        </button>
         {busy && !replaying ? (
           <>
             {canSend && <button className="btn primary send" onClick={submit}><Icon name="arrowUp" size={15} />보내기</button>}
@@ -247,9 +231,6 @@ function Composer() {
           <button className="btn ghost" title="이 미션을 정리하고 처음부터 다시 시작해요" onClick={() => { sfx('click'); send({ t: 'new' }); }}><Icon name="plus" size={15} />새 미션</button>
         )}
       </div>
-      {dict.problem && (
-        <div className="hint" onClick={dict.clearProblem}>{dictationHelp(dict.problem)}</div>
-      )}
     </div>
   );
 }

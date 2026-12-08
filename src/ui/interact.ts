@@ -1,7 +1,5 @@
 // Ce qui se passe quand on clique dans le bureau : chaque objet a une utilité (ou une surprise).
-import { jukebox } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
-import { say } from '../audio/voice.ts';
 import { world } from '../engine/instance.ts';
 import type { Hit } from '../engine/hits.ts';
 import { savePref, useOffice, type Tod } from '../state/store.ts';
@@ -14,13 +12,9 @@ const QUOTES = [
   '여기선 아무도 야근 시간을 안 세요. 그럴 필요가 없거든요.',
 ];
 
-let jukeClicks: number[] = [];
-
-/** Le mode soirée : la boule à facettes, la musique, et toute l'équipe qui danse. */
+/** Le mode soirée : la boule à facettes et toute l'équipe qui danse. */
 export function party() {
   world.disco(16);
-  if (!jukebox.playing) jukebox.play(2);
-  void say('afterwork', true);
   sfx('done');
 }
 
@@ -71,16 +65,7 @@ export function interact(hit: Hit) {
     case 'coffee': world.coffee(); sfx('pour'); return;
     case 'cooler': world.cooler(); sfx('glug'); return;
     case 'lamp': case 'lamp-r': world.toggleLamp(id); sfx('click'); return;
-    case 'easel': case 'bin': case 'tableLow': case 'sofa': world.wiggle(id, 0, 0); sfx('tick'); return;
+    case 'easel': case 'bin': case 'tableLow': case 'sofa': case 'jukebox': world.wiggle(id, 0, 0); sfx('tick'); return;
     case 'poster': st.toast('info', QUOTES[Math.floor(Math.random() * QUOTES.length)]); sfx('click'); return;
-    case 'jukebox': {
-      // cinq clics rapides : c'est la fête
-      const now = Date.now();
-      jukeClicks = [...jukeClicks.filter((t) => now - t < 2500), now];
-      if (jukeClicks.length >= 5) { jukeClicks = []; useOffice.setState({ modal: null }); party(); return; }
-      sfx('open');
-      useOffice.setState({ modal: { kind: 'jukebox' } });
-      return;
-    }
   }
 }

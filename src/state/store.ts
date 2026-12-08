@@ -6,7 +6,6 @@ import type {
   ActKind, ClaudeInfo, ClientMsg, FileInfo, MissionInfo, MissionStats, OfficeEvent, PlanItem, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo,
 } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
-import { say } from '../audio/voice.ts';
 import { bus } from './bus.ts';
 
 export interface ActView { id: string; kind: ActKind; label: string; detail: string; at: number; ok?: boolean }
@@ -52,7 +51,6 @@ export type Modal =
   | { kind: 'board' }
   | { kind: 'clock' }
   | { kind: 'machine' }
-  | { kind: 'jukebox' }
   | { kind: 'team'; role?: Role }
   | { kind: 'files' }
   | { kind: 'preview'; missionId: string; file: string };
@@ -88,9 +86,6 @@ export interface OfficeState {
   teamHistory: TeamEntry[] | null;
   /** chaque version du plan, dans l'ordre (le tableau garde l'historique) */
   planHistory: { at: number; items: PlanItem[] }[];
-  music: { playing: boolean; index: number; volume: number };
-  /** la voix de Max (ElevenLabs) */
-  voiceOn: boolean;
   /** en mode tournage, la caméra suit l'action toute seule */
   cameraAuto: boolean;
   /** la visite guidée en cours (le texte que Max dit) */
@@ -153,8 +148,6 @@ export const useOffice = create<OfficeState>((set, get) => ({
   versions: {},
   teamHistory: null,
   planHistory: [],
-  music: { playing: false, index: 0, volume: 0.55 },
-  voiceOn: pref('voice', true),
   cameraAuto: pref('cameraAuto', true),
   tour: null,
   historyOpen: false,
@@ -253,7 +246,6 @@ export const useOffice = create<OfficeState>((set, get) => ({
           busySince: at, feed: feed('나', ev.text, 'user'),
         });
         if (live && !first) sfx('send');
-        if (live) void say('parti');
         break;
       }
       case 'init':
@@ -281,10 +273,8 @@ export const useOffice = create<OfficeState>((set, get) => ({
         };
         const stats = { ...s.stats };
         countStats(stats, ev);
-        const firstOfRound = !s.order.some((id) => s.agents[id]?.status === 'working' || s.agents[id]?.status === 'reporting');
         set({ agents: { ...s.agents, [ev.id]: a }, order: [...s.order, ev.id], stats, feed: feed('Max', `${ev.name} 호출: ${ev.task}`, 'hire') });
         if (live) sfx('spawn');
-        if (live && firstOfRound) void say('equipe');
         break;
       }
       case 'act': {
@@ -328,7 +318,7 @@ export const useOffice = create<OfficeState>((set, get) => ({
       case 'ask': {
         const ask: AskView = { requestId: ev.requestId, who: ev.who, tool: ev.tool, label: ev.label, detail: ev.detail, full: ev.full, at };
         set({ asks: { ...s.asks, [ev.requestId]: ask }, feed: feed(agentName(ev.who), ev.label, 'ask') });
-        if (live) { sfx('ask'); void say('feu-vert', true); }
+        if (live) sfx('ask');
         break;
       }
       case 'ask_done': {
@@ -344,7 +334,6 @@ export const useOffice = create<OfficeState>((set, get) => ({
           showFinal: false, feed: feed('Max', ev.ok ? '미션 완료!' : ev.stopped ? '미션을 멈췄어요.' : '미션이 제대로 끝나지 않았어요.', ev.ok || ev.stopped ? 'end' : 'error'),
         });
         if (live) sfx(ev.ok ? 'done' : 'error');
-        if (live && ev.ok) setTimeout(() => { void say('accomplie', true); }, 900);
         // d'abord Max fait la fête (confettis), puis la carte du rendu s'ouvre
         if (live && ev.ok) setTimeout(() => { if (get().final?.at === at) set({ showFinal: true }); }, 3200);
         break;

@@ -1,7 +1,6 @@
 // L'écran du bureau : la barre du haut, le bureau en pixel art (avec le panneau de l'équipe à droite),
 // et Max en bas, à qui tu parles. Le cadre vertical (9:16) sert à filmer un reel.
 import { useEffect, useRef, useState } from 'react';
-import { jukebox } from './audio/music.ts';
 import { sfx } from './audio/sfx.ts';
 import { applySound } from './audio/sound.ts';
 import { savePref, useOffice, type Tod } from './state/store.ts';
@@ -77,7 +76,6 @@ export function App() {
       }
       if (k === 't') { if (s.tour) stopTour(); else void startTour(); return; }
       if (k === 'c') { useOffice.setState({ cameraAuto: !s.cameraAuto }); savePref('cameraAuto', !s.cameraAuto); sfx('click'); return; }
-      if (k === 'j') { jukebox.toggle(); return; }
       if (k === 'v') { useOffice.setState({ vertical: !s.vertical }); savePref('vertical', !s.vertical); sfx('click'); }
       else if (k === 'f') { useOffice.setState({ filming: !s.filming }); sfx('click'); }
       else if (k === 'n') { const n = TOD_NEXT[s.tod]; useOffice.setState({ tod: n }); savePref('tod', n); sfx('click'); }

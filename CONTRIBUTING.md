@@ -41,7 +41,6 @@ Le fichier [CLAUDE.md](CLAUDE.md) lui explique comment le projet est construit e
 - **Un nouveau meuble ou une nouvelle surprise** dans le bureau (tout est dessiné en code, dans `src/engine/furniture.ts`).
 - **Un nouveau métier** dans l'équipe (`server/team.ts` et `shared/activity.ts`).
 - **Tester sur Windows ou Linux** et nous dire ce qui coince.
-- **De nouveaux morceaux pour le jukebox** (seulement si tu as le droit de les partager : dis-nous d'où ils viennent).
 
 ## Les règles du bureau
 

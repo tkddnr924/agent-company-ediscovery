@@ -61,7 +61,7 @@ npm start
 
 - 오른쪽 패널의 **사무실 규칙**에 회사와 업무 맥락을 적어 두면 Max가 미션마다 먼저 읽어요. 실제 개인정보나 고객 정보는 적지 마세요.
 - 로봇, 칠판, 프린터(결과물), 서가(지난 미션) 등을 클릭하면 상세 창이 열려요.
-- 단축키: `H` 지난 미션, `T` 둘러보기, `F` 촬영 모드, `V` 세로 화면, `N` 낮/저녁/밤, `J` 주크박스, `M` 소리, `Esc` 닫기.
+- 단축키: `H` 지난 미션, `T` 둘러보기, `F` 촬영 모드, `V` 세로 화면, `N` 낮/저녁/밤, `M` 소리, `Esc` 닫기.
 - 미션은 내 Claude 구독으로 돌아가요.
 
 ## 개발
@@ -73,5 +73,5 @@ npm start
 ## 라이선스와 출처
 
 MIT([LICENSE](LICENSE)). 원본: [devlikemasta/bureau-des-agents](https://github.com/devlikemasta/bureau-des-agents).
-음악과 Max의 음성(프랑스어)은 원본 프로젝트의 파일이에요(ElevenLabs Music, Google Lyria, ElevenLabs 음성). 효과음은 [ZzFX](https://github.com/KilledByAPixel/ZzFX)(MIT),
+효과음은 [ZzFX](https://github.com/KilledByAPixel/ZzFX)(MIT),
 글꼴은 Pixelify Sans(OFL)와 [Pretendard](https://github.com/orioncactus/pretendard)(OFL), 아이콘은 [Lucide](https://lucide.dev)(ISC)예요.

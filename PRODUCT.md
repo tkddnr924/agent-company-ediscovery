@@ -28,7 +28,7 @@ Every robot is a real Claude Code sub-agent with only the tools of its trade, ru
 - Pixel signs inside the canvas use a 3×5 Latin font and cannot show Hangul.
 - Light runtime: no heavy UI libraries, React + plain CSS.
 - Never show full paths or the user name on screen.
-- Keyboard shortcuts (F, V, T, C, N, J, M, H, Esc) must keep working.
+- Keyboard shortcuts (F, V, T, C, N, M, H, Esc) must keep working.
 
 ## Brand Commitments
 None. The previous VibesMoney orange identity is not binding.

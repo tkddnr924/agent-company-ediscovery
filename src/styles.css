@@ -189,7 +189,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .mini-mission { display: grid; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 .mini-mission:first-of-type { border-top: 0; padding-top: 0; }
 .mini-mission b { display: block; font-size: 13px; font-weight: 500; }
-.mini-mission .small { display: block; }
+.mini-mission span.small { display: block; }
 
 /* ── Les boutons ── */
 .btn {
@@ -240,13 +240,10 @@ button:disabled { cursor: default; opacity: 0.45; }
 }
 .composer textarea::placeholder { color: var(--dim); }
 .composer textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.composer-row.listening textarea { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
 .composer-row .btn { height: auto; }
 .mic { width: 44px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--muted); display: grid; place-items: center; flex: none; transition: background-color 120ms, color 120ms; }
 .mic:hover:not(:disabled) { color: var(--ink); background: var(--surface2); }
-.mic.on { background: var(--danger); border-color: var(--danger); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
 .send { flex: none; padding-inline: 16px; }
-.hint { margin-top: 8px; font-size: 12.5px; color: var(--warning); background: var(--warning-soft); border-radius: var(--radius); padding: 8px 10px; cursor: pointer; }
 .composer { border-radius: 12px; transition: box-shadow 120ms; }
 .composer.dragging { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft); }
 .attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -348,7 +345,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .toast.error { border-color: rgba(255, 107, 94, 0.45); color: #ffc9c3; }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 
-/* ── Les fenêtres du bureau (fiche d'agent, tableau, horloge, machine, jukebox, équipe, rendus) ── */
+/* ── Les fenêtres du bureau (fiche d'agent, tableau, horloge, machine, équipe, rendus) ── */
 .modal.room { width: min(640px, 100%); }
 .modal.room.wide { width: min(880px, 100%); }
 .room-title { display: grid; min-width: 0; gap: 2px; }
@@ -358,7 +355,10 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .agent-hero { display: flex; gap: 18px; align-items: center; padding: 14px; border-radius: 12px; background: var(--surface2); }
 .agent-hero .now { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-weight: 500; font-size: 15px; }
 .agent-hero .now .icon { color: var(--muted); }
-.brief { margin: 0; color: var(--muted); white-space: pre-wrap; max-height: 180px; overflow: auto; font-size: 13px; }
+.md.brief { color: var(--muted); max-height: 260px; overflow: auto; font-size: 13px; line-height: 1.65; }
+.md.brief p { margin: 0 0 8px; }
+.md.brief ol, .md.brief ul { margin: 0 0 8px; }
+.md.brief li + li { margin-top: 4px; }
 .act-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; max-height: 300px; overflow-y: auto; }
 .act-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 7px 8px; border-radius: 7px; font-size: 13px; }
 .act-list li:hover { background: var(--hover); }
@@ -396,23 +396,6 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .kv div:last-child { border-bottom: 0; }
 .kv dt { color: var(--muted); font-size: 13px; }
 .kv dd { margin: 0; font-size: 13px; word-break: break-word; }
-
-.now-playing { display: flex; gap: 18px; align-items: center; padding: 14px; border-radius: 12px; background: var(--surface2); }
-.now-playing b { display: block; font-size: 16px; font-weight: 600; }
-.now-playing span { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
-.vinyl { width: 64px; height: 64px; border-radius: 50%; flex: none; background: repeating-radial-gradient(circle, #121318 0 2px, #1b1d24 2px 4px); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
-.vinyl i { width: 20px; height: 20px; border-radius: 50%; background: var(--orange); box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.18); }
-.vinyl.spin { animation: spin 2.2s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.volume input { accent-color: var(--accent-strong); width: 100%; }
-.tracks { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.tracks button { width: 100%; display: grid; grid-template-columns: 22px auto 1fr; gap: 12px; align-items: center; text-align: left; padding: 8px 10px; border-radius: var(--radius); border: 0; background: transparent; }
-.tracks button:hover { background: var(--hover); }
-.tracks button.on { background: var(--accent-soft); }
-.tracks span { display: grid; place-items: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tracks button.on span { color: var(--accent); }
-.tracks b { font-weight: 500; }
-.tracks em { font-style: normal; font-size: 12px; color: var(--muted); text-align: right; }
 
 .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .role-card { padding: 14px; border-radius: 12px; background: var(--surface2); border: 1px solid transparent; display: grid; gap: 10px; align-content: start; }

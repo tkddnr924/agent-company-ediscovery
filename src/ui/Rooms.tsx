@@ -4,14 +4,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ROLE_TOOLS, ROLES, TOOL_INFO } from '../../shared/activity.ts';
 import type { PlanItem, Role } from '../../shared/protocol.ts';
-import { jukebox, TRACKS } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
 import { world } from '../engine/instance.ts';
 import { savePref, teamList, useOffice, type ActView, type Tod } from '../state/store.ts';
 import { useShallow } from 'zustand/react/shallow';
-import { fmtClock, fmtDate, fmtDuration, fmtSize, readable, tilde } from './format.ts';
+import { briefToMarkdown, fmtClock, fmtDate, fmtDuration, fmtSize, readable, tilde } from './format.ts';
 import { ACT_ICON, fileIcon, Icon } from './icons.tsx';
-import { party } from './interact.ts';
 import { mdToHtml } from './md.ts';
 import { Avatar, PlanList, RoleName, StatusPill } from './Panel.tsx';
 import { tidy } from './tidy.ts';
@@ -40,7 +38,6 @@ export function Rooms() {
     case 'board': return <BoardRoom />;
     case 'clock': return <ClockRoom />;
     case 'machine': return <MachineRoom />;
-    case 'jukebox': return <JukeboxRoom />;
     case 'team': return <TeamRoom role={modal.role} />;
     case 'files': return <FilesRoom />;
     case 'preview': return <PreviewRoom missionId={modal.missionId} file={modal.file} />;
@@ -67,7 +64,7 @@ function AgentRoom({ id }: { id: string }) {
       </div>
       <section className="room-sec">
         <h4>Max가 쓴 임무</h4>
-        <p className="brief">{tidy(a.prompt)}</p>
+        <div className="md brief" dangerouslySetInnerHTML={{ __html: mdToHtml(briefToMarkdown(tidy(a.prompt))) }} />
       </section>
       {a.acts.length > 0 && (
         <section className="room-sec">
@@ -224,47 +221,6 @@ function MachineRoom() {
         <p className="small">Max는 진짜 Claude Code 세션이에요. 창 없이 임무 폴더에서 실행돼요. 팀원들도 진짜 Claude Code 서브에이전트예요. 각자 지시를 받고, 자기 일에 맞는 도구만 써요. 에이전트가 도구를 쓸 때마다(검색, 페이지 읽기, 파일 쓰기) Claude Code가 사무실에 알려줘요. 사무실은 바로 보여줘요. 타자 치는 로봇, 말풍선, 팀장 책상 위 보고서로요.</p>
         <p className="small muted">제한 모드예요. 팀은 임무 폴더 밖으로 나가지 않아요. 내 설정이나 다른 에이전트도 사무실에 들어오지 않아요.</p>
       </section>
-    </Shell>
-  );
-}
-
-// ── Le jukebox ──
-function JukeboxRoom() {
-  const music = useOffice((s) => s.music);
-  const tr = TRACKS[music.index];
-  return (
-    <Shell title="주크박스" sub="일할 때 듣는 하우스 음악 (퇴근 후에도요)">
-      <div className="now-playing">
-        <div className={`vinyl ${music.playing ? 'spin' : ''}`}><i /></div>
-        <div>
-          <b>{tr.title}</b>
-          <span>{tr.mood}</span>
-          <div className="row">
-            <button className="btn small icon-only" onClick={() => jukebox.prev()} aria-label="이전 곡"><Icon name="prev" size={14} /></button>
-            <button className="btn primary small" onClick={() => jukebox.toggle()}>{music.playing ? <><Icon name="pause" size={13} />일시정지</> : <><Icon name="play" size={13} />재생</>}</button>
-            <button className="btn small icon-only" onClick={() => jukebox.next()} aria-label="다음 곡"><Icon name="next" size={14} /></button>
-          </div>
-        </div>
-      </div>
-      <label className="field volume">
-        <span>볼륨</span>
-        <input type="range" min={0} max={1} step={0.01} value={music.volume} onChange={(e) => jukebox.setVolume(Number(e.target.value))} />
-      </label>
-      <ul className="tracks">
-        {TRACKS.map((t, i) => (
-          <li key={t.id}>
-            <button className={i === music.index ? 'on' : ''} onClick={() => jukebox.play(i)}>
-              <span>{i === music.index && music.playing ? <Icon name="music" size={13} /> : i + 1}</span>
-              <b>{t.title}</b>
-              <em>{t.mood}</em>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="row">
-        <button className="btn" onClick={() => { useOffice.setState({ modal: null }); party(); }}><Icon name="disc" size={15} />파티 모드</button>
-        <span className="small muted">사무실을 위해 ElevenLabs Music과 Google Lyria로 만든 오리지널 곡이에요.</span>
-      </div>
     </Shell>
   );
 }

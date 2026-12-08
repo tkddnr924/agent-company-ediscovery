@@ -68,7 +68,7 @@ export class Renderer {
       items.push({ y: p.sortY, k: 0, draw: () => { g.drawImage(p.c, p.x + shake, p.y); this.furnitureLive(g, p, world, atDesk.get(p.f.id) ?? null, t); } });
     }
     for (const a of world.actors.values()) {
-      items.push({ y: a.seated && a.seat ? a.seat.y : a.y, k: 1, draw: () => this.actor(g, a, world) });
+      items.push({ y: a.seated && a.seat ? a.seat.y : a.y, k: 1, draw: () => this.actor(g, a) });
     }
     items.push({ y: world.cat.sortY, k: 2, draw: () => world.cat.draw(g) });
     items.sort((a, b) => a.y - b.y || a.k - b.k);
@@ -81,11 +81,10 @@ export class Renderer {
     if (t < world.discoUntil) this.discoSpots(g, t, world.discoUntil - t);
   }
 
-  private actor(g: G, a: Actor, world: World) {
+  private actor(g: G, a: Actor) {
     const seated = a.seated && !!a.seat;
     const x = Math.round(a.x);
-    // sur la musique, ceux qui ne marchent pas hochent la tête en rythme
-    const y = Math.round(a.y) - (world.musicOn && world.time < world.bobUntil && !a.moving ? 1 : 0);
+    const y = Math.round(a.y);
     g.globalAlpha = a.alpha;
     if (!seated) {
       g.fillStyle = 'rgba(8,6,16,0.32)';
@@ -166,38 +165,9 @@ export class Renderer {
         g.fillRect(p.x + 5, p.y + 7 + i * 4, 1, 1);
       }
     }
-    if (f.kind === 'jukebox') this.jukeboxLights(g, p, world, t);
     if (f.kind === 'coffee') {
       g.fillStyle = Math.floor(t * 1.5) % 2 ? P.orange : P.orangeDark;
       g.fillRect(p.x + 14, p.y + 2, 1, 1);
-    }
-  }
-
-  /** Les néons de l'arche du jukebox : éteints au repos, ils défilent et pulsent sur la musique. */
-  private jukeboxLights(g: G, p: Placed, world: World, t: number) {
-    const on = world.musicOn;
-    const arcs: [number, string, string][] = [[11, '#ff5fa2', '#5a2a3e'], [9, P.orange, '#5a3a24'], [7, '#3fd8ff', '#1f3e4a']];
-    arcs.forEach(([r, col, dim], i) => {
-      for (let a = 0; a <= 16; a++) {
-        const ang = Math.PI + (a / 16) * Math.PI;
-        const x = p.x + 16 + Math.round(Math.cos(ang) * r);
-        const y = p.y + 15 + Math.round(Math.sin(ang) * r);
-        const lit = on && (Math.floor(t * 8) + a + i * 3) % 6 !== 0;
-        g.fillStyle = lit ? col : dim;
-        g.fillRect(x, y, 1, 1);
-      }
-    });
-    if (on) {
-      // le disque tourne
-      const a = t * 8;
-      g.fillStyle = P.orangeLight;
-      g.fillRect(p.x + 16 + Math.round(Math.cos(a) * 3), p.y + 20 + Math.round(Math.sin(a) * 1.5), 1, 1);
-      // les barres du vumètre
-      for (let i = 0; i < 5; i++) {
-        const h = 1 + Math.round((world.musicLevel * 4) * (0.6 + 0.4 * Math.sin(t * 9 + i * 1.7)));
-        g.fillStyle = i % 2 ? '#ff5fa2' : P.orange;
-        g.fillRect(p.x + 7 + i * 4, p.y + 32 - h, 2, h);
-      }
     }
   }
 
@@ -331,8 +301,6 @@ export class Renderer {
     // les lampadaires, le café, le serveur
     if (!world.lampsOff.has('lamp')) add(1 * T + 8, 14 * T - 12, 52, '#ffcf8a', 0.85);
     if (!world.lampsOff.has('lamp-r')) add(20 * T + 8, 14 * T - 12, 52, '#ffcf8a', 0.85);
-    // le jukebox, qui pulse sur la musique
-    if (world.musicOn) add(15 * T, 13 * T + 4, 30 + world.musicLevel * 18, ['#ff5fa2', P.orange, '#3fd8ff'][Math.floor(t * 1.5) % 3], 0.35 + world.musicLevel * 0.45);
     // les yeux du chat brillent dans le noir
     add(world.cat.x + (world.cat.right ? 4 : -4), world.cat.y - 8, 4, P.orange, 0.5);
     add(16 * T + 14, 14 * T - 8, 14, P.orange, 0.5);
