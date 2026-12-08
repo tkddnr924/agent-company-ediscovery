@@ -96,10 +96,18 @@ export interface Settings {
 
 export interface Quota { fiveHour: number; resetsAt: number | null }
 
+/** Une image jointe à un message pour Max (base64 sans l'en-tête « data: »). */
+export interface ImageAttachment { name: string; mime: string; data: string }
+
+/** Les formats d'image que Claude sait lire, et les limites d'un envoi. */
+export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+export const MAX_IMAGES = 6;
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 // ── Navigateur → serveur ──
 export type ClientMsg =
-  | { t: 'start'; prompt: string }
-  | { t: 'say'; text: string }
+  | { t: 'start'; prompt: string; images?: ImageAttachment[] }
+  | { t: 'say'; text: string; images?: ImageAttachment[] }
   | { t: 'stop' }
   | { t: 'answer'; requestId: string; allow: boolean }
   | { t: 'new' }

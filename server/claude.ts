@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { describeAct, NAMES, permissionText, roleOfType, ROLES, cut } from '../shared/activity.ts';
-import type { OfficeEvent, PlanItem, Quota, Role } from '../shared/protocol.ts';
+import type { ImageAttachment, OfficeEvent, PlanItem, Quota, Role } from '../shared/protocol.ts';
 
 export interface ClaudeBinary { path: string; version: string }
 
@@ -125,8 +125,12 @@ export class ClaudeProcess {
     return true;
   }
 
-  send(text: string) {
-    return this.write({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } });
+  send(text: string, images: ImageAttachment[] = []) {
+    const content = [
+      ...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mime, data: i.data } })),
+      { type: 'text', text },
+    ];
+    return this.write({ type: 'user', message: { role: 'user', content } });
   }
 
   answerPermission(requestId: string, allow: boolean, input: unknown) {

@@ -12,7 +12,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
-import type { ClientMsg, ServerMsg } from '../shared/protocol.ts';
+import { IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES, type ClientMsg, type ImageAttachment, type ServerMsg } from '../shared/protocol.ts';
 import { Bureau } from './bureau.ts';
 import { findClaude } from './claude.ts';
 
@@ -105,7 +105,7 @@ async function preview(url: URL, res: http.ServerResponse) {
 // ── La connexion avec le bureau ──
 // Seul le bureau lui-même peut se connecter (et, en développement, la page servie par Vite).
 const allowedOrigins = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`, ...(DEV ? [`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`] : [])]);
-const wss = new WebSocketServer({ noServer: true, maxPayload: 1_000_000 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 48_000_000 });
 
 server.on('upgrade', (req, socket, head) => {
   const origin = req.headers.origin ?? '';
@@ -135,13 +135,24 @@ wss.on('connection', (ws) => {
 
 const str = (v: unknown, max = 20000) => (typeof v === 'string' ? v.slice(0, max) : '');
 
+/** Les images jointes : seulement des formats que Claude lit, et pas trop grosses. */
+function images(v: unknown): ImageAttachment[] {
+  if (!Array.isArray(v)) return [];
+  if (v.length > MAX_IMAGES) throw new Error(`이미지는 한 번에 ${MAX_IMAGES}장까지 보낼 수 있어요.`);
+  return v.map((i: Partial<ImageAttachment>) => {
+    if (!IMAGE_TYPES.includes(String(i?.mime)) || typeof i.data !== 'string') throw new Error('PNG, JPG, GIF, WEBP 이미지만 보낼 수 있어요.');
+    if (i.data.length * 0.75 > MAX_IMAGE_BYTES) throw new Error(`이미지 하나는 ${MAX_IMAGE_BYTES / 1024 / 1024}MB까지예요.`);
+    return { name: str(i.name, 120) || 'image', mime: String(i.mime), data: i.data };
+  });
+}
+
 async function handle(m: ClientMsg, send: (m: ServerMsg) => void) {
   switch (m.t) {
     case 'start':
-      await bureau.start(str(m.prompt));
+      await bureau.start(str(m.prompt), images(m.images));
       break;
     case 'say':
-      bureau.say(str(m.text));
+      bureau.say(str(m.text), images(m.images));
       break;
     case 'stop':
       bureau.stop();

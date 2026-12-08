@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ROLES } from '../../shared/activity.ts';
+import { IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES, type ImageAttachment } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { world } from '../engine/instance.ts';
 import { robotSprite } from '../engine/robots.ts';
@@ -153,9 +154,32 @@ function Composer() {
   const draft = useOffice((s) => s.draft);
   const demo = useOffice((s) => s.connection === 'demo');
   const [text, setText] = useState('');
+  const [images, setImages] = useState<ImageAttachment[]>([]);
+  const [dragging, setDragging] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const textRef = useRef(text);
   textRef.current = text;
+
+  /** Joindre des images (bouton, coller, glisser-déposer) : formats lus par Claude, 5 Mo et 6 images au plus. */
+  const addImages = async (files: File[]) => {
+    const { toast } = useOffice.getState();
+    const picked = files.filter((f) => f.type.startsWith('image/'));
+    if (!picked.length) return;
+    const ok = picked.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= MAX_IMAGE_BYTES);
+    if (ok.length < picked.length) toast('error', `PNG, JPG, GIF, WEBP 이미지만, 한 장에 ${MAX_IMAGE_BYTES / 1024 / 1024}MB까지 붙일 수 있어요.`);
+    const read = await Promise.all(ok.map(async (f): Promise<ImageAttachment> => {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return { name: f.name || 'image', mime: f.type, data: btoa(bin) };
+    }));
+    setImages((cur) => {
+      const next = [...cur, ...read];
+      if (next.length > MAX_IMAGES) toast('error', `이미지는 한 번에 ${MAX_IMAGES}장까지 보낼 수 있어요.`);
+      return next.slice(0, MAX_IMAGES);
+    });
+  };
 
   // un exemple choisi ailleurs (ou « demander une retouche ») remplit la zone de texte
   useEffect(() => {
@@ -173,18 +197,36 @@ function Composer() {
     ? 'Max에게 원하는 걸 말해 주세요… (예: Purview에서 직원 3명 메일에 법적 보존 거는 절차 정리해 줘)'
     : mode === 'steer' ? 'Max에게 덧붙일 말이 있나요? 다음 단계 사이에 읽을 거예요.' : 'Max에게 수정을 부탁하거나… 새 미션을 시작해 보세요.';
 
+  const canSend = (!!text.trim() || images.length > 0) && !replaying;
   const submit = () => {
+    if (!canSend) return;
     const t = text.trim();
-    if (!t || replaying) return;
     if (dict.listening) dict.stop();
     sfx('send');
-    if (mode === 'new') send({ t: 'start', prompt: t });
-    else send({ t: 'say', text: t });
+    const imgs = images.length ? images : undefined;
+    if (mode === 'new') send({ t: 'start', prompt: t, images: imgs });
+    else send({ t: 'say', text: t, images: imgs });
     setText('');
+    setImages([]);
   };
 
   return (
-    <div className="composer">
+    <div
+      className={`composer ${dragging ? 'dragging' : ''}`}
+      onDragOver={(e) => { if (!replaying && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); if (!replaying) void addImages([...e.dataTransfer.files]); }}
+    >
+      {images.length > 0 && (
+        <div className="attachments">
+          {images.map((img, i) => (
+            <figure key={i} className="attachment" title={img.name}>
+              <img src={`data:${img.mime};base64,${img.data}`} alt={img.name} />
+              <button aria-label={`${img.name} 빼기`} onClick={() => setImages((cur) => cur.filter((_, j) => j !== i))}><Icon name="x" size={12} /></button>
+            </figure>
+          ))}
+        </div>
+      )}
       <div className={`composer-row ${dict.listening ? 'listening' : ''}`}>
         <textarea
           ref={area}
@@ -193,10 +235,18 @@ function Composer() {
           placeholder={demo ? '데모 버전이에요. 진짜 버전은 내 컴퓨터에서 Claude Code로 돌아가요.' : replaying ? '다시 보는 중…' : placeholder}
           disabled={replaying}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
+            if (files.length) { e.preventDefault(); void addImages(files); }
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }}
         />
+        <input ref={picker} type="file" accept={IMAGE_TYPES.join(',')} multiple hidden onChange={(e) => { void addImages([...(e.target.files ?? [])]); e.target.value = ''; }} />
+        <button className="mic" title="이미지 첨부 (붙여넣기, 끌어다 놓기도 돼요)" aria-label="이미지 첨부" disabled={replaying} onClick={() => picker.current?.click()}>
+          <Icon name="paperclip" size={18} />
+        </button>
         <button
           className={`mic ${dict.listening ? 'on' : ''}`}
           title={dict.listening ? '받아쓰기 멈추기' : '말로 입력하기 (한국어)'}
@@ -208,11 +258,11 @@ function Composer() {
         </button>
         {busy && !replaying ? (
           <>
-            {text.trim() && <button className="btn primary send" onClick={submit}><Icon name="arrowUp" size={15} />보내기</button>}
+            {canSend && <button className="btn primary send" onClick={submit}><Icon name="arrowUp" size={15} />보내기</button>}
             <button className="btn stop" onClick={() => { sfx('click'); send({ t: 'stop' }); }}><Icon name="stop" size={14} />멈추기</button>
           </>
         ) : (
-          <button className="btn primary send" disabled={!text.trim() || replaying} onClick={submit}>
+          <button className="btn primary send" disabled={!canSend} onClick={submit}>
             <Icon name="arrowUp" size={15} />{mode === 'new' ? '시작하기' : '보내기'}
           </button>
         )}

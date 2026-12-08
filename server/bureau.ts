@@ -5,12 +5,12 @@
 // Une mission = une séance Claude Code lancée dans le dossier de la mission. On peut lui reparler
 // une fois finie (retouches) : la même séance reprend.
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, renameSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { appendFile, copyFile, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { countStats, emptyStats } from '../shared/activity.ts';
-import type { ClaudeInfo, FileInfo, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
+import type { ClaudeInfo, FileInfo, ImageAttachment, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
 import { ClaudeProcess, Normalizer, type ClaudeBinary, type TurnResult } from './claude.ts';
 import { agentsJson, ALWAYS_ALLOWED, chefPrompt, SESSION_TOOLS } from './team.ts';
 
@@ -62,6 +62,7 @@ interface Live {
   stopping: boolean;
   /** le dernier message envoyé (pour le renvoyer si la reprise de séance échoue) */
   lastText: string;
+  lastImages: ImageAttachment[];
   resumed: boolean;
 }
 
@@ -171,8 +172,8 @@ export class Bureau {
   private mission(id: string) { return this.state.missions.find((m) => m.id === id) ?? null; }
 
   // ── Une nouvelle mission ──
-  async start(prompt: string) {
-    const text = prompt.trim();
+  async start(prompt: string, images: ImageAttachment[] = []) {
+    const text = prompt.trim() || (images.length ? '첨부한 이미지를 봐 주세요.' : '');
     if (!text) throw new Error('Max에게 원하는 걸 말해 주세요.');
     if (!this.claude) throw new Error('이 컴퓨터에 Claude Code가 설치되어 있지 않아요.');
     if (this.current?.mission.status === 'working') throw new Error('팀이 이미 미션을 하고 있어요. 끝날 때까지 기다리거나, 멈춰 주세요.');
@@ -199,20 +200,22 @@ export class Bureau {
     this.current = cur;
     this.watch(cur);
     this.broadcast({ t: 'mission', mission });
-    this.say(text);
+    this.say(text, images);
   }
 
   /** Parler à Max : la mission, puis les retouches. S'il s'était endormi, il reprend sa séance. */
-  say(text: string) {
+  say(text: string, images: ImageAttachment[] = []) {
     const cur = this.current;
     if (!cur) throw new Error('먼저 미션을 시작해 주세요.');
-    const clean = text.trim();
+    const clean = text.trim() || (images.length ? '첨부한 이미지를 봐 주세요.' : '');
     if (!clean) return;
     if (!this.claude) throw new Error('이 컴퓨터에 Claude Code가 설치되어 있지 않아요.');
     let l = cur.live;
     if (!l || !l.proc.alive) l = this.spawn(cur);
     if (cur.idleTimer) { clearTimeout(cur.idleTimer); cur.idleTimer = null; }
-    l.lastText = clean;
+    const message = images.length ? `${clean}\n\n${this.saveImages(cur, images)}` : clean;
+    l.lastText = message;
+    l.lastImages = images;
     cur.stopAsked = false;
     if (cur.mission.status !== 'working') {
       cur.mission.status = 'working';
@@ -220,8 +223,23 @@ export class Bureau {
       cur.busySince = Date.now();
       this.broadcast({ t: 'mission', mission: cur.mission });
     }
-    this.record(cur, { k: 'start', text: clean });
-    l.proc.send(clean);
+    this.record(cur, { k: 'start', text: images.length ? `${clean} (이미지 ${images.length}장 첨부)` : clean });
+    l.proc.send(message, images);
+  }
+
+  /** Les images jointes vont dans « 첨부/ » du dossier de la mission : l'équipe peut les rouvrir avec Read. */
+  private saveImages(cur: Current, images: ImageAttachment[]): string {
+    const dir = path.join(cur.mission.folder, '첨부');
+    mkdirSync(dir, { recursive: true });
+    const stamp = Date.now().toString(36);
+    const names = images.map((img, i) => {
+      const ext = img.mime.split('/')[1].replace('jpeg', 'jpg');
+      const base = cleanName(img.name.replace(/\.[^.]+$/, '')).slice(0, 40) || 'image';
+      const name = `첨부/${stamp}-${i + 1}-${base}.${ext}`;
+      writeFileSync(path.join(cur.mission.folder, name), Buffer.from(img.data, 'base64'));
+      return name;
+    });
+    return `[첨부 이미지 ${images.length}장: ${names.join(', ')}]\n이미지는 이 메시지에 들어 있어요. 하위 에이전트가 봐야 하면 이 파일 이름을 알려 주고 Read로 열라고 지시해.`;
   }
 
   private spawn(cur: Current, opts: { fresh?: boolean } = {}): Live {
@@ -249,7 +267,7 @@ export class Bureau {
       },
       (code, signal, stderr) => this.onExit(cur, proc, code, signal, stderr),
     );
-    const l: Live = { proc, norm, stopping: false, lastText: '', resumed: !!resume };
+    const l: Live = { proc, norm, stopping: false, lastText: '', lastImages: [], resumed: !!resume };
     cur.live = l;
     proc.start();
     return l;
@@ -314,7 +332,8 @@ export class Bureau {
       cur.mission.sessionId = undefined;
       const fresh = this.spawn(cur, { fresh: true });
       fresh.lastText = l.lastText;
-      fresh.proc.send(l.lastText);
+      fresh.lastImages = l.lastImages;
+      fresh.proc.send(l.lastText, l.lastImages);
       return;
     }
     if (cur.mission.status === 'working') {
