@@ -321,6 +321,11 @@ button:disabled { cursor: default; opacity: 0.45; }
 @keyframes fade { from { opacity: 0; } }
 .modal { width: min(720px, 100%); max-height: min(86vh, 900px); display: flex; flex-direction: column; border-radius: 14px; background: var(--surface); border: 1px solid var(--line2); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); animation: pop-card 180ms var(--ease-out); }
 .modal.settings, .modal.history { width: min(560px, 100%); }
+.modal.rules { width: min(760px, 100%); }
+.rules-text { width: 100%; min-height: min(56vh, 560px); resize: vertical; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--ink); padding: 14px 16px; font: 13.5px/1.6 var(--mono); outline: none; }
+.rules-text:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rules-actions { justify-content: flex-end; }
+.rules-actions .small { margin-right: auto; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--line); min-height: 56px; }
 .modal-head > b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .modal-body { padding: 18px; overflow-y: auto; display: grid; gap: 14px; }

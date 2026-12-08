@@ -8,32 +8,9 @@ import { sfx } from '../audio/sfx.ts';
 import { world } from '../engine/instance.ts';
 import { robotSprite } from '../engine/robots.ts';
 import { useOffice } from '../state/store.ts';
-import { Icon, type IconName } from './icons.tsx';
+import { Icon } from './icons.tsx';
 import { tidy } from './tidy.ts';
 import { dictationHelp, useDictation } from './voice.ts';
-
-export const EXAMPLES: { label: string; icon: IconName; prompt: string }[] = [
-  {
-    label: '3개 플랫폼 법적 보존',
-    icon: 'shield',
-    prompt: '소송이 예상돼요. 직원 3명(가상 예시)에 대해 Microsoft 365, Slack, Google Workspace에서 법적 보존(Legal Hold)을 거는 절차를 플랫폼별로 정리해 줘요. 각 전문가 부서에 한 명씩 맡기고, 문서 작업 부서가 하나의 체크리스트로 합쳐 줘요.',
-  },
-  {
-    label: 'Purview 검색 쿼리',
-    icon: 'search',
-    prompt: 'Purview eDiscovery(Premium)에서 특정 프로젝트 관련 메일과 Teams 메시지를 찾는 KQL 검색 쿼리를 만들어 줘요. 날짜 범위, 참여자, 키워드 예시를 넣고, 주의할 점도 알려 줘요.',
-  },
-  {
-    label: 'Slack 내보내기 스크립트',
-    icon: 'message',
-    prompt: 'Slack Discovery API로 특정 채널과 사용자의 메시지를 기간별로 내보내는 Python 스크립트를 만들어 줘요. 코드 리뷰 부서가 보안과 데이터 무결성 관점에서 검토해 줘요.',
-  },
-  {
-    label: 'eDiscovery 플랫폼 비교',
-    icon: 'table',
-    prompt: 'Microsoft Purview, Slack, Google Vault의 eDiscovery 기능(보존, 검색, 내보내기, 라이선스 조건)을 비교표로 정리해 줘요. 공식 문서 출처를 꼭 붙여 줘요.',
-  },
-];
 
 const stripMd = (s: string) =>
   tidy(s).replace(/```[\s\S]*?```/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')

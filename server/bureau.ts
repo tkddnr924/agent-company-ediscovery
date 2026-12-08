@@ -507,12 +507,21 @@ export class Bureau {
     execFile(opener, [target], () => {});
   }
 
-  /** Ouvre le dossier du bureau, ou son règlement (dans l'éditeur de texte par défaut). */
-  openRoot(rules: boolean) {
-    const target = rules ? path.join(this.dir, RULES_FILE) : this.dir;
-    if (rules && !existsSync(target)) writeFileSync(target, RULES_TEMPLATE);
+  /** Ouvre le dossier du bureau dans le Finder. */
+  openRoot() {
     const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
-    execFile(opener, rules && process.platform === 'darwin' ? ['-t', target] : [target], () => {});
+    execFile(opener, [this.dir], () => {});
+  }
+
+  /** Le règlement du bureau, pour l'éditer dans le bureau même. */
+  async rules() {
+    const file = path.join(this.dir, RULES_FILE);
+    if (!existsSync(file)) await writeFile(file, RULES_TEMPLATE);
+    return readFile(file, 'utf8');
+  }
+
+  async saveRules(text: string) {
+    await writeFile(path.join(this.dir, RULES_FILE), text);
   }
 
   /** Le texte d'un rendu (rapport, CSV…), pour le lire dans le bureau. */

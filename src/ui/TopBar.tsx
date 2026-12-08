@@ -74,7 +74,7 @@ export function TopBar() {
     <header className="topbar">
       <div className="brand">
         <Logo />
-        <b>에이전트 사무실</b>
+        <b>(Virtual) Digital Forensics &amp; eDiscovery</b>
         {connection === 'demo' && <span className="tag-soft">데모</span>}
       </div>
 

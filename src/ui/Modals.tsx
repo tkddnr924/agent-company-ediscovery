@@ -1,6 +1,6 @@
 // Les fenêtres par-dessus le bureau : la carte du rendu final, la lecture d'un fichier,
 // les missions précédentes, les réglages, et les petites notifications.
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { sfx } from '../audio/sfx.ts';
 import { savePref, useOffice } from '../state/store.ts';
 import { applySound } from '../audio/sound.ts';
@@ -215,6 +215,43 @@ export function Toasts() {
   return (
     <div className="toasts">
       {toasts.map((t) => <div key={t.id} className={`toast ${t.kind}`}>{t.text}</div>)}
+    </div>
+  );
+}
+
+/** Le règlement du bureau : ce que Max lit avant chaque mission, édité ici même. */
+export function RulesEditor() {
+  const rules = useOffice((s) => s.rules);
+  const send = useOffice((s) => s.send);
+  const [text, setText] = useState('');
+  useEffect(() => { if (rules?.text !== undefined) setText(rules.text); }, [rules?.text]);
+  if (!rules) return null;
+  const close = () => useOffice.setState({ rules: null });
+  const dirty = rules.text !== undefined && text !== rules.text;
+  return (
+    <div className="modal-back" onClick={close}>
+      <div className="modal rules" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <div className="room-title"><b>사무실 규칙</b><span>Max가 미션마다 먼저 읽어요. 실제 개인정보는 적지 마세요.</span></div>
+          <button className="close" onClick={close} aria-label="닫기"><Icon name="x" size={16} /></button>
+        </div>
+        <div className="modal-body">
+          {rules.text === undefined ? <p className="muted">여는 중…</p> : (
+            <textarea
+              className="rules-text"
+              value={text}
+              spellCheck={false}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 's' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (dirty) send({ t: 'rules_save', text }); } }}
+            />
+          )}
+          <div className="row rules-actions">
+            <span className="small muted">Markdown으로 써요. 저장: ⌘S</span>
+            <button className="btn" onClick={close}>닫기</button>
+            <button className="btn primary" disabled={!dirty} onClick={() => { sfx('click'); send({ t: 'rules_save', text }); }}>저장</button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

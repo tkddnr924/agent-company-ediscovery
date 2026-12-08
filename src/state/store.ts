@@ -97,6 +97,8 @@ export interface OfficeState {
   tour: { step: number; text: string } | null;
   historyOpen: boolean;
   settingsOpen: boolean;
+  /** l'éditeur du règlement : null = fermé, text undefined = en chargement */
+  rules: { text?: string } | null;
   vertical: boolean;
   /** écran en hauteur (téléphone) : même mise en page que le cadre vertical */
   portrait: boolean;
@@ -157,6 +159,7 @@ export const useOffice = create<OfficeState>((set, get) => ({
   tour: null,
   historyOpen: false,
   settingsOpen: false,
+  rules: null,
   vertical: pref('vertical', false),
   portrait: typeof window !== 'undefined' && window.innerWidth / Math.max(1, window.innerHeight) < 0.8,
   filming: false,
@@ -213,6 +216,9 @@ export const useOffice = create<OfficeState>((set, get) => ({
         break;
       case 'versions':
         set({ versions: { ...s.versions, [`${m.missionId}|${m.file}`]: m.list } });
+        break;
+      case 'rules':
+        if (s.rules) set({ rules: { text: m.text } });
         break;
       case 'team_history':
         set({ teamHistory: m.entries });

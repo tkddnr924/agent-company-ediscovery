@@ -7,7 +7,6 @@ import type { Role } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { robotSprite } from '../engine/robots.ts';
 import { teamList, useOffice, type AgentView } from '../state/store.ts';
-import { EXAMPLES } from './Dialog.tsx';
 import { fmtDate, fmtDuration, tilde } from './format.ts';
 import { ACT_ICON, Icon } from './icons.tsx';
 import { FileActions } from './Rooms.tsx';
@@ -58,23 +57,13 @@ function Welcome() {
   const connection = useOffice((s) => s.connection);
   return (
     <>
-      <section className="card">
-        <h3>미션 예시</h3>
-        <div className="chips col">
-          {EXAMPLES.map((e) => (
-            <button key={e.label} className="chip" onClick={() => { sfx('click'); useOffice.setState({ draft: e.prompt }); }}>
-              <Icon name={e.icon} size={16} />{e.label}
-            </button>
-          ))}
-        </div>
-      </section>
       {connection === 'live' && (
         <section className="card">
           <h3>내 사무실</h3>
           <p className="small muted path">{tilde(dir)}</p>
           <div className="row">
             <button className="btn small" onClick={() => send({ t: 'open_root' })}><Icon name="folder" size={14} />폴더 열기</button>
-            <button className="btn small" onClick={() => send({ t: 'open_root', rules: true })}><Icon name="fileText" size={14} />사무실 규칙</button>
+            <button className="btn small" onClick={() => { sfx('open'); useOffice.setState({ rules: {} }); send({ t: 'rules' }); }}><Icon name="fileText" size={14} />사무실 규칙</button>
           </div>
           <p className="small muted">규칙에는 팀이 나에 대해 알아야 할 내용을 적어요. Max가 미션마다 먼저 읽어요.</p>
         </section>

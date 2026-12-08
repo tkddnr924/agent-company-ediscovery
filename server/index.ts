@@ -167,7 +167,15 @@ async function handle(m: ClientMsg, send: (m: ServerMsg) => void) {
       bureau.open(str(m.missionId, 40), m.file ? str(m.file, 1000) : undefined);
       break;
     case 'open_root':
-      bureau.openRoot(m.rules === true);
+      bureau.openRoot();
+      break;
+    case 'rules':
+      send({ t: 'rules', text: await bureau.rules() });
+      break;
+    case 'rules_save':
+      await bureau.saveRules(str(m.text, 20000));
+      send({ t: 'rules', text: await bureau.rules() });
+      send({ t: 'toast', kind: 'info', text: '사무실 규칙을 저장했어요. 다음 미션부터 Max가 읽어요.' });
       break;
     case 'read': {
       const file = str(m.file, 1000);
@@ -206,7 +214,7 @@ function listen(port: number) {
   server.listen(port, HOST, () => {
     const url = `http://localhost:${port}`;
     console.log('');
-    console.log('  🏢  에이전트 사무실');
+    console.log('  🏢  (Virtual) Digital Forensics & eDiscovery');
     console.log(`  ➜  ${DEV ? `브리지 준비 완료 (사무실: http://localhost:${DEV_PORT})` : url}`);
     console.log(`  📁  미션 폴더: ${bureau.missionsDir}`);
     console.log(claude ? `  ✓  Claude Code ${claude.version} (${claude.path})` : '  ✗  Claude Code를 찾을 수 없어요. 데모 모드로 실행돼요.');

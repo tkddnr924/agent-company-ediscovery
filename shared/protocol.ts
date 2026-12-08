@@ -112,8 +112,10 @@ export type ClientMsg =
   | { t: 'answer'; requestId: string; allow: boolean }
   | { t: 'new' }
   | { t: 'open'; missionId: string; file?: string }
-  /** ouvre le dossier du bureau (ou son règlement) */
-  | { t: 'open_root'; rules?: boolean }
+  /** ouvre le dossier du bureau ; « rules » lit et « rules_save » enregistre son règlement */
+  | { t: 'open_root' }
+  | { t: 'rules' }
+  | { t: 'rules_save'; text: string }
   | { t: 'read'; missionId: string; file: string; version?: string }
   | { t: 'versions'; missionId: string; file: string }
   | { t: 'team_history' }
@@ -132,4 +134,5 @@ export type ServerMsg =
   | { t: 'team_history'; entries: TeamEntry[] }
   | { t: 'quota'; quota: Quota }
   | { t: 'settings'; settings: Settings }
+  | { t: 'rules'; text: string }
   | { t: 'toast'; kind: 'info' | 'error'; text: string };
