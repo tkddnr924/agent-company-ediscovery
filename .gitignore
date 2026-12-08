@@ -7,6 +7,9 @@ dist/
 .vscode/
 .idea/
 
+# Les données du bureau : règles et missions (jamais dans le dépôt)
+Documents/
+
 # Impeccable (fichiers de session)
 .impeccable/mocks/
 .impeccable/questions/

@@ -1,14 +1,15 @@
 // Fabrique la démo publique (public/demo/mission.json) à partir d'une mission enregistrée :
-//   node scripts/make-demo.ts <identifiant de la mission>      (voir ~/Documents/Bureau des agents/.bureau/state.json)
+//   node scripts/make-demo.ts <identifiant de la mission>      (voir Documents/.bureau/state.json)
 // Les chemins de ton ordinateur sont effacés : la démo ne garde que ce qui s'affiche dans le bureau.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Logged, MissionInfo } from '../shared/protocol.ts';
 
 const id = process.argv[2];
 if (!id) { console.error('Indique l’identifiant de la mission (dans .bureau/state.json).'); process.exit(1); }
-const dir = process.env.BUREAU_DIR ?? path.join(os.homedir(), 'Documents', 'Bureau des agents');
+const dir = process.env.BUREAU_DIR ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'Documents');
 const state = JSON.parse(readFileSync(path.join(dir, '.bureau', 'state.json'), 'utf8')) as { missions: MissionInfo[] };
 const mission = state.missions.find((m) => m.id === id);
 if (!mission) { console.error('Mission introuvable : ' + id); process.exit(1); }

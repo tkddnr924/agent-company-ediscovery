@@ -44,7 +44,7 @@ npm start
 4. 코드가 있으면 코드 리뷰
 5. 보안 부서가 모든 결과물 검수(`보안검수.md`), 통과한 것만 전달
 
-결과물은 `~/Documents/Bureau des agents/Missions/` 아래 미션 폴더에 Markdown으로 저장돼요.
+사무실 규칙(`Règlement du bureau.md`)과 미션 결과물은 프로젝트 안의 `Documents/` 폴더에 저장돼요(`Documents/Missions/`). 이 폴더는 이 사무실 전용이고, `.gitignore`에 들어 있어서 저장소에 올라가지 않아요.
 
 ## 스킬
 

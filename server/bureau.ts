@@ -1,4 +1,4 @@
-// Le bureau, côté serveur. Il vit dans un vrai dossier, ~/Documents/Bureau des agents/ :
+// Le bureau, côté serveur. Il vit dans le dossier Documents/ du projet (ou BUREAU_DIR) :
 //   - « Règlement du bureau.md » : ce que l'équipe doit savoir sur toi (Max le lit avant chaque mission) ;
 //   - « Missions/ » : un dossier par mission, où l'équipe range tout ce qu'elle produit ;
 //   - « .bureau/ » (caché) : l'état du bureau et l'enregistrement de chaque mission (pour la rejouer).
@@ -7,8 +7,8 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { appendFile, copyFile, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { countStats, emptyStats } from '../shared/activity.ts';
 import type { ClaudeInfo, FileInfo, ImageAttachment, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
 import { ClaudeProcess, Normalizer, type ClaudeBinary, type TurnResult } from './claude.ts';
@@ -117,7 +117,7 @@ export class Bureau {
   constructor(claude: ClaudeBinary | null, broadcast: (m: ServerMsg) => void, dir?: string) {
     this.claude = claude;
     this.broadcast = broadcast;
-    this.dir = dir ?? path.join(os.homedir(), 'Documents', 'Bureau des agents');
+    this.dir = dir ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'Documents');
     this.missionsDir = path.join(this.dir, 'Missions');
     this.stateFile = path.join(this.dir, '.bureau', 'state.json');
     this.recDir = path.join(this.dir, '.bureau', 'missions');

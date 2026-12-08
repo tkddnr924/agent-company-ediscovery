@@ -9,7 +9,7 @@
 - `npm install`, `npm start`: Node 확인, 클라이언트 빌드, http://localhost:4848 서버 실행, 브라우저 열기.
 - `npm run dev`: 서버 + Vite 핫 리로드(http://localhost:5174).
 - `npm run check`: 타입 검사(클라이언트, 서버). `npm run build`: 빌드. 둘 다 통과해야 해요.
-- 환경 변수: `PORT`(서버 포트), `BUREAU_DIR`(데이터 폴더, 기본값 `~/Documents/Bureau des agents`).
+- 환경 변수: `PORT`(서버 포트), `BUREAU_DIR`(데이터 폴더, 기본값은 프로젝트 안 `Documents/`, git에서 제외).
 
 Node 22.18 이상이 서버 TypeScript를 바로 실행해요(타입 제거). `server/`와 `shared/`에서는 import에 `.ts` 확장자를 붙이고,
 `enum`, `namespace`, 매개변수 프로퍼티처럼 실제 컴파일이 필요한 문법은 쓰지 마세요.

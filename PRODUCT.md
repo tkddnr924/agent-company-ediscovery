@@ -17,8 +17,8 @@ Every robot is a real Claude Code sub-agent with only the tools of its trade, ru
 
 ## Operating Context
 - Runs on `127.0.0.1:4848`, opened in a desktop browser next to the owner's admin consoles. Desktop first; a vertical 9:16 mode exists for filming.
-- Eight departments: Microsoft Purview, Slack, Google Workspace, documents, code, code review, research, misc. Max coordinates.
-- Missions write files into `~/Documents/Bureau des agents/Missions/`. Deliverables are opened in an in-app viewer (markdown, HTML preview in a sandbox, code, versions).
+- Departments: Microsoft Purview, Slack, Google Workspace, documents, document review, code, code review, security, research, misc. Max coordinates.
+- Office rules and missions live in the project's own `Documents/` folder (git-ignored), not shared with other projects. Deliverables are opened in an in-app viewer (markdown, HTML preview in a sandbox, code, versions).
 - Risky actions (shell commands) pause the agent; the owner answers yes or no.
 - A mission can be replayed from its log without spending the subscription.
 
