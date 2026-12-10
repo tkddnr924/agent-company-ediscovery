@@ -26,6 +26,8 @@ npm install
 npm start
 ```
 
+바로 실행: macOS는 `start-mac.command`, Windows는 `start-windows.bat`을 더블클릭하세요. 처음이면 `npm install`부터 해요.
+
 브라우저에서 http://localhost:4848 이 열려요. 끄려면 터미널에서 `Ctrl + C`.
 
 미션이 로그인 오류로 멈추면 Devin 로그인이 풀린 거예요. 터미널에서 `devin auth login`(상태 확인: `devin auth status`).
