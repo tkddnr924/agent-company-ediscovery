@@ -6,7 +6,7 @@
 //   - quand il a besoin d'une permission, il la demande (session/request_permission) et attend la réponse.
 // Il tourne avec le compte connecté à Devin (devin auth login) ou la clé WINDSURF_API_KEY.
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { accessSync, constants } from 'node:fs';
+import { accessSync, appendFileSync, constants } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -70,6 +70,11 @@ export interface ProcessHooks {
 }
 
 const errText = (e: unknown) => (e && typeof e === 'object' && 'message' in e ? String((e as Json).message) : String(e));
+/** ACP : auth_required (-32000), ou un message qui demande de se connecter. */
+const isAuthError = (e: unknown) => (e as Json)?.code === -32000 || /auth|log ?in|\/login|credential|unauthori[sz]ed/i.test(errText(e));
+/** BUREAU_ACP_LOG=/chemin/fichier : chaque ligne JSON-RPC échangée avec Devin y est copiée (pour comprendre un souci). */
+const ACP_LOG = process.env.BUREAU_ACP_LOG;
+const trace = (dir: string, line: string) => { if (ACP_LOG) try { appendFileSync(ACP_LOG, `${new Date().toISOString()} ${dir} ${line}\n`); } catch { /* journal facultatif */ } };
 
 /** Le processus Devin d'une mission. */
 export class DevinProcess {
@@ -87,6 +92,9 @@ export class DevinProcess {
   private prefix = '';
   /** session/load rejoue l'historique : on ne le montre pas une seconde fois */
   private replaying = false;
+  /** les façons de se connecter que Devin annonce (initialize) ; on ne s'en sert que s'il demande une connexion */
+  private authMethods: Json[] = [];
+  private authDone = false;
 
   private opts: ProcessOptions;
   private hooks: ProcessHooks;
@@ -109,6 +117,7 @@ export class DevinProcess {
     this.proc = p;
     readline.createInterface({ input: p.stdout }).on('line', (line) => {
       if (!line.trim()) return;
+      trace('<-', line);
       let m: Json;
       try { m = JSON.parse(line); } catch { return; }
       this.receive(m);
@@ -132,8 +141,30 @@ export class DevinProcess {
   // ── JSON-RPC ──
   private write(o: Json) {
     if (!this.alive) return false;
-    this.proc!.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...o }) + '\n');
+    const line = JSON.stringify({ jsonrpc: '2.0', ...o });
+    trace('->', line);
+    this.proc!.stdin.write(line + '\n');
     return true;
+  }
+
+  /**
+   * Devin demande une connexion (auth_required) : on lui dit de prendre le compte déjà connecté
+   * (authenticate avec une méthode « agent » annoncée), puis on refait la demande une fois.
+   */
+  private async authed(method: string, params: Json): Promise<Json> {
+    try {
+      return await this.call(method, params);
+    } catch (e) {
+      if (this.authDone || !isAuthError(e)) throw e;
+      this.authDone = true;
+      const methods = this.authMethods.filter((m) => !m.type || m.type === 'agent');
+      if (!methods.length) throw e;
+      let last: unknown = e;
+      for (const m of methods) {
+        try { await this.call('authenticate', { methodId: String(m.id) }); return await this.call(method, params); } catch (err) { last = err; }
+      }
+      throw last;
+    }
   }
 
   private call(method: string, params: Json): Promise<Json> {
@@ -187,23 +218,24 @@ export class DevinProcess {
       const caps = (init.agentCapabilities ?? {}) as Json;
       const sc = (caps.sessionCapabilities ?? {}) as Json;
       this.images = !!caps.promptCapabilities?.image;
+      this.authMethods = Array.isArray(init.authMethods) ? init.authMethods : [];
       const systemPrompt = sc.systemPrompt ? { mode: 'append', content: [{ type: 'text', text: o.instructions }] } : undefined;
       const base = { cwd: o.cwd, mcpServers: [], ...(systemPrompt ? { systemPrompt } : {}) };
       let res: Json | null = null;
       let lost = false;
       if (o.resume) {
         try {
-          if (sc.resume) res = await this.call('session/resume', { ...base, sessionId: o.resume });
+          if (sc.resume) res = await this.authed('session/resume', { ...base, sessionId: o.resume });
           else if (caps.loadSession) {
             this.replaying = true;
-            try { res = await this.call('session/load', { ...base, sessionId: o.resume }); } finally { this.replaying = false; }
+            try { res = await this.authed('session/load', { ...base, sessionId: o.resume }); } finally { this.replaying = false; }
           }
           if (res) this.sessionId = o.resume;
-        } catch { res = null; }
+        } catch (e) { if (isAuthError(e)) throw e; res = null; }
         lost = !res;
       }
       if (!res) {
-        res = await this.call('session/new', base);
+        res = await this.authed('session/new', base);
         this.sessionId = String(res.sessionId ?? '');
         if (!systemPrompt) this.prefix = o.instructions;
       }
@@ -213,7 +245,10 @@ export class DevinProcess {
     } catch (e) {
       this.queue = [];
       const msg = errText(e);
-      this.hooks.failed(/auth/i.test(msg) ? 'Devin CLI에 로그인되어 있지 않아요. 터미널에서 « devin auth login »을 실행한 다음 다시 시도해 주세요.' : `Devin CLI를 시작할 수 없어요: ${msg}`);
+      const methods = this.authMethods.map((m) => m.name || m.id).join(', ');
+      this.hooks.failed(isAuthError(e)
+        ? `Devin이 로그인을 요구해요: « ${msg} »${methods ? ` (로그인 방법: ${methods})` : ''}. 터미널에서 « devin auth status »로 확인하고, 필요하면 « devin auth login »을 실행해 주세요.`
+        : `Devin CLI를 시작할 수 없어요: ${msg}`);
       this.stop();
     }
   }
@@ -241,7 +276,7 @@ export class DevinProcess {
       ...(this.images ? images.map((i) => ({ type: 'image', mimeType: i.mime, data: i.data })) : []),
       { type: 'text', text: body },
     ];
-    this.call('session/prompt', { sessionId: this.sessionId, prompt })
+    this.authed('session/prompt', { sessionId: this.sessionId, prompt })
       .then((r) => this.hooks.turnEnd({ stopReason: String(r.stopReason ?? '') }))
       .catch((e) => this.hooks.turnEnd({ error: errText(e) }));
   }
