@@ -28,8 +28,14 @@ function run(file: string, args: string[]): Promise<string> {
  */
 export async function findDevin(): Promise<DevinBinary | null> {
   const home = os.homedir();
-  const fromPath = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, 'devin'));
-  const candidates = [process.env.DEVIN_BIN, path.join(home, '.local/bin/devin'), ...fromPath, path.join(home, '.devin/bin/devin'), '/opt/homebrew/bin/devin', '/usr/local/bin/devin'];
+  const exe = process.platform === 'win32' ? 'devin.exe' : 'devin';
+  const fromPath = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, exe));
+  const candidates = [
+    process.env.DEVIN_BIN,
+    // Windows : l'installateur (et Devin Desktop) met la CLI dans %LOCALAPPDATA%\devin\bin
+    ...(process.platform === 'win32' ? [path.join(process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'), 'devin', 'bin', exe)] : []),
+    path.join(home, '.local', 'bin', exe), ...fromPath, path.join(home, '.devin', 'bin', exe), '/opt/homebrew/bin/devin', '/usr/local/bin/devin',
+  ];
   let fallback: DevinBinary | null = null;
   for (const c of new Set(candidates.filter((x): x is string => !!x))) {
     try { accessSync(c, constants.X_OK); } catch { continue; }

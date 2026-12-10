@@ -16,7 +16,8 @@ Devin CLI는 Devin Desktop에 들어 있어요. Devin Desktop에서 `Cmd+Shift+P
 ~/.local/bin/devin auth login   # 회사 계정이면 "Log in with Windsurf for Enterprise"
 ```
 
-다른 위치에 있으면 `DEVIN_BIN=/경로/devin npm start`로 알려 주세요.
+Windows에서는 `%LOCALAPPDATA%\devin\bin\devin.exe`를 자동으로 찾아요. 다른 위치에 있으면 `DEVIN_BIN=/경로/devin npm start`로 알려 주세요
+(PowerShell: `$env:DEVIN_BIN="C:\경로\devin.exe"; npm start`).
 
 ```bash
 git clone https://github.com/tkddnr924/agent-company-ediscovery.git

@@ -220,7 +220,7 @@ export function permissionText(t: ToolCall, folder: string): { label: string; de
     const raw = d.detail;
     const relative = !/^([/~]|[A-Za-z]:[\\/])/.test(raw);
     const rel = relative ? raw : relToFolder(raw, folder);
-    const inside = !rel.split(/[\\/]/).includes('..') && (relative || (!!folder && raw.startsWith(folder + '/')));
+    const inside = !rel.split(/[\\/]/).includes('..') && (relative || (!!folder && (raw.startsWith(folder + '/') || raw.startsWith(folder + '\\'))));
     return { label: `${inside ? rel : raw} ${d.kind === 'write' ? '파일을 써도' : '파일을 고쳐도'} 될까요?`, detail: raw, full: inside && rel.length <= FULL_MAX };
   }
   if (d.kind === 'web') return { label: `${host(d.detail)} 읽어도 될까요?`, detail: d.detail, full: false };

@@ -9,7 +9,13 @@ if (maj < 22 || (maj === 22 && min < 18)) {
   console.error('  https://nodejs.org 에서 최신 버전을 설치한 다음 « npm start »를 다시 실행해 주세요.\n');
   process.exit(1);
 }
-const candidates = [process.env.DEVIN_BIN, path.join(os.homedir(), '.local/bin/devin'), ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, 'devin'))];
+const exe = process.platform === 'win32' ? 'devin.exe' : 'devin';
+const candidates = [
+  process.env.DEVIN_BIN,
+  process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'devin', 'bin', exe) : '',
+  path.join(os.homedir(), '.local', 'bin', exe),
+  ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, exe)),
+];
 const found = candidates.some((c) => { if (!c) return false; try { accessSync(c, constants.X_OK); return true; } catch { return false; } });
 if (!found) {
   console.warn('\n  ⚠  Devin CLI를 찾을 수 없어요. 사무실은 데모로 열려요.');
