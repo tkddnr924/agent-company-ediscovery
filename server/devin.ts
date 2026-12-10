@@ -34,6 +34,12 @@ export async function findDevin(): Promise<DevinBinary | null> {
     process.env.DEVIN_BIN,
     // Windows : la CLI vit quelque part sous %LOCALAPPDATA%\devin (bin\, cli\bin\… selon la version) : on cherche
     ...(process.platform === 'win32' ? findUnder(path.join(process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'), 'devin'), exe, 4) : []),
+    // la CLI livrée avec Devin Desktop (dans l'application elle-même)
+    ...(process.platform === 'win32'
+      ? [path.join(process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'), 'Programs', 'Devin', 'resources', DESKTOP_CLI, exe)]
+      : process.platform === 'darwin'
+        ? ['/Applications', path.join(home, 'Applications')].map((d) => path.join(d, 'Devin.app', 'Contents', 'Resources', DESKTOP_CLI, exe))
+        : []),
     path.join(home, '.local', 'bin', exe), ...fromPath, path.join(home, '.devin', 'bin', exe), '/opt/homebrew/bin/devin', '/usr/local/bin/devin',
   ];
   let fallback: DevinBinary | null = null;
@@ -49,6 +55,9 @@ export async function findDevin(): Promise<DevinBinary | null> {
   }
   return fallback;
 }
+
+/** Où Devin Desktop range sa CLI, à l'intérieur de l'application (sous resources\ sur Windows, Contents/Resources/ sur macOS). */
+const DESKTOP_CLI = path.join('app', 'extensions', 'windsurf', 'devin', 'bin');
 
 /** Les fichiers `name` sous `dir` (profondeur limitée), les moins profonds d'abord. */
 function findUnder(dir: string, name: string, depth: number): string[] {

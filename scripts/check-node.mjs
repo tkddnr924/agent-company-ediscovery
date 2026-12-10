@@ -14,6 +14,7 @@ const candidates = [
   process.env.DEVIN_BIN,
   // Windows : la CLI est quelque part sous %LOCALAPPDATA%\devin (le serveur la cherche en détail)
   process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'devin') : '',
+  process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'Programs', 'Devin', 'resources', 'app', 'extensions', 'windsurf', 'devin', 'bin', exe) : '',
   path.join(os.homedir(), '.local', 'bin', exe),
   ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, exe)),
 ];
