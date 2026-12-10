@@ -12,7 +12,8 @@ if (maj < 22 || (maj === 22 && min < 18)) {
 const exe = process.platform === 'win32' ? 'devin.exe' : 'devin';
 const candidates = [
   process.env.DEVIN_BIN,
-  process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'devin', 'bin', exe) : '',
+  // Windows : la CLI est quelque part sous %LOCALAPPDATA%\devin (le serveur la cherche en détail)
+  process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'devin') : '',
   path.join(os.homedir(), '.local', 'bin', exe),
   ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, exe)),
 ];

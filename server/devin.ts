@@ -6,7 +6,7 @@
 //   - quand il a besoin d'une permission, il la demande (session/request_permission) et attend la réponse.
 // Il tourne avec le compte connecté à Devin (devin auth login) ou la clé WINDSURF_API_KEY.
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { accessSync, appendFileSync, constants } from 'node:fs';
+import { accessSync, appendFileSync, constants, readdirSync, type Dirent } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -32,8 +32,8 @@ export async function findDevin(): Promise<DevinBinary | null> {
   const fromPath = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, exe));
   const candidates = [
     process.env.DEVIN_BIN,
-    // Windows : l'installateur (et Devin Desktop) met la CLI dans %LOCALAPPDATA%\devin\bin
-    ...(process.platform === 'win32' ? [path.join(process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'), 'devin', 'bin', exe)] : []),
+    // Windows : la CLI vit quelque part sous %LOCALAPPDATA%\devin (bin\, cli\bin\… selon la version) : on cherche
+    ...(process.platform === 'win32' ? findUnder(path.join(process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'), 'devin'), exe, 4) : []),
     path.join(home, '.local', 'bin', exe), ...fromPath, path.join(home, '.devin', 'bin', exe), '/opt/homebrew/bin/devin', '/usr/local/bin/devin',
   ];
   let fallback: DevinBinary | null = null;
@@ -48,6 +48,26 @@ export async function findDevin(): Promise<DevinBinary | null> {
     }
   }
   return fallback;
+}
+
+/** Les fichiers `name` sous `dir` (profondeur limitée), les moins profonds d'abord. */
+function findUnder(dir: string, name: string, depth: number): string[] {
+  const out: string[] = [];
+  let level = [dir];
+  for (let d = 0; d <= depth && level.length; d++) {
+    const next: string[] = [];
+    for (const cur of level) {
+      let entries: Dirent[];
+      try { entries = readdirSync(cur, { withFileTypes: true }); } catch { continue; }
+      for (const e of entries) {
+        const p = path.join(cur, e.name);
+        if (e.isFile() && e.name.toLowerCase() === name.toLowerCase()) out.push(p);
+        else if (e.isDirectory() && !/^(node_modules|logs?|cache|temp|tmp)$/i.test(e.name)) next.push(p);
+      }
+    }
+    level = next;
+  }
+  return out;
 }
 
 export interface ProcessOptions {
