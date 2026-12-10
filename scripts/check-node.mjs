@@ -1,14 +1,14 @@
-// Avant de lancer le bureau : la bonne version de Node, et Claude Code installé.
+// Avant de lancer le bureau : la bonne version de Node, et Devin CLI installé.
 import { execFileSync } from 'node:child_process';
 const [maj, min] = process.versions.node.split('.').map(Number);
 if (maj < 22 || (maj === 22 && min < 18)) {
-  console.error(`\n  Le Bureau des agents demande Node.js 22.18 ou plus récent (tu as ${process.versions.node}).`);
-  console.error('  Installe la dernière version sur https://nodejs.org, puis relance « npm start ».\n');
+  console.error(`\n  Node.js 22.18 이상이 필요해요 (지금 버전: ${process.versions.node}).`);
+  console.error('  https://nodejs.org 에서 최신 버전을 설치한 다음 « npm start »를 다시 실행해 주세요.\n');
   process.exit(1);
 }
 try {
-  execFileSync('claude', ['--version'], { stdio: 'ignore', timeout: 15000 });
+  execFileSync('devin', ['--version'], { stdio: 'ignore', timeout: 15000 });
 } catch {
-  console.warn('\n  ⚠  Claude Code n’est pas trouvé : le bureau s’ouvrira en démo.');
-  console.warn('  Installe-le (https://claude.com/claude-code), connecte-toi avec « claude », puis relance « npm start ».\n');
+  console.warn('\n  ⚠  Devin CLI를 찾을 수 없어요. 사무실은 데모로 열려요.');
+  console.warn('  설치(curl -fsSL https://cli.devin.ai/install.sh | bash)하고 « devin auth login »으로 로그인한 다음 « npm start »를 다시 실행해 주세요.\n');
 }

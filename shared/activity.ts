@@ -1,12 +1,12 @@
-// Les métiers du bureau, et la traduction en français de ce que fait vraiment chaque agent :
-// chaque outil de Claude Code devient une action (une icône, une animation, une bulle).
+// Les métiers du bureau, et la traduction en coréen de ce que fait vraiment chaque agent :
+// chaque outil de Devin CLI devient une action (une icône, une animation, une bulle).
 import type { ActKind, MissionStats, OfficeEvent, Role } from './protocol.ts';
 
 export interface RoleInfo {
   /** le nom du métier, tel qu'il s'affiche dans le bureau */
   label: string;
   color: string;
-  /** l'agent Claude Code (subagent_type) qui fait ce métier */
+  /** le profil de sous-agent Devin (.devin/agents/<type>.md) qui fait ce métier */
   type: string;
   what: string;
 }
@@ -27,33 +27,36 @@ export const ROLES: Record<Role, RoleInfo> = {
   renfort: { label: '기타 잡무', color: '#9AA3B5', type: 'generaliste', what: '다른 부서가 맡기 어려운 모든 일.' },
 };
 
-/** Les outils Claude Code de chaque métier (le chef a tous ceux de la séance). */
+/** Les outils Devin CLI de chaque métier (le chef a tous ceux de la séance). */
+const RESEARCH = ['web_search', 'webfetch', 'read', 'write', 'edit', 'glob', 'grep'];
 export const ROLE_TOOLS: Record<Role, string[]> = {
-  chef: ['Agent', 'TodoWrite', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'],
-  everlaw: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  purview: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  slack: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  gws: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  ediscovery: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep'],
-  forensics: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  redaction: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  code: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebFetch'],
-  review: ['Read', 'Write', 'Glob', 'Grep', 'Bash', 'WebFetch'],
-  security: ['Read', 'Write', 'Glob', 'Grep'],
-  recherche: ['WebSearch', 'WebFetch', 'Read', 'Write', 'Glob', 'Grep'],
-  renfort: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'],
+  chef: ['run_subagent', 'todo_write', 'read', 'write', 'edit', 'glob', 'grep', 'web_search', 'webfetch', 'exec'],
+  everlaw: [...RESEARCH, 'exec'],
+  purview: [...RESEARCH, 'exec'],
+  slack: [...RESEARCH, 'exec'],
+  gws: [...RESEARCH, 'exec'],
+  ediscovery: RESEARCH,
+  forensics: [...RESEARCH, 'exec'],
+  redaction: ['read', 'write', 'edit', 'glob', 'grep', 'exec'],
+  code: ['read', 'write', 'edit', 'glob', 'grep', 'exec', 'webfetch'],
+  review: ['read', 'write', 'glob', 'grep', 'exec', 'webfetch'],
+  security: ['read', 'write', 'glob', 'grep'],
+  recherche: ['web_search', 'webfetch', 'read', 'write', 'glob', 'grep'],
+  renfort: [...RESEARCH, 'exec'],
 };
 
-/** Ce que veut dire chaque outil, en français (pour la fiche des métiers). */
+/** Ce que veut dire chaque outil (pour la fiche des métiers). */
 export const TOOL_INFO: Record<string, string> = {
-  Agent: '팀원을 불러요', TodoWrite: '계획을 쓰고 체크해요', Read: '파일을 읽어요', Write: '파일을 만들어요',
-  Edit: '파일을 고쳐요', Glob: '파일을 찾아요', Grep: '파일 안을 검색해요', WebSearch: '인터넷을 검색해요',
-  WebFetch: '웹페이지를 읽어요', Bash: '명령을 실행해요',
+  run_subagent: '팀원을 불러요', todo_write: '계획을 쓰고 체크해요', read: '파일을 읽어요', write: '파일을 만들어요',
+  edit: '파일을 고쳐요', glob: '파일을 찾아요', grep: '파일 안을 검색해요', web_search: '인터넷을 검색해요',
+  webfetch: '웹페이지를 읽어요', exec: '명령을 실행해요',
 };
 
-/** Le métier d'un agent, d'après le type d'agent que le chef a appelé. */
+/** Le métier d'un agent, d'après le profil que le chef a appelé (ou un texte qui le nomme). */
 export function roleOfType(type: string): Role {
-  for (const [role, info] of Object.entries(ROLES) as [Role, RoleInfo][]) if (info.type && info.type === type) return role;
+  const t = type.trim().toLowerCase();
+  for (const [role, info] of Object.entries(ROLES) as [Role, RoleInfo][]) if (info.type && info.type === t) return role;
+  for (const [role, info] of Object.entries(ROLES) as [Role, RoleInfo][]) if (info.type && new RegExp(`\\b${info.type}\\b`).test(t)) return role;
   return 'renfort';
 }
 
@@ -88,41 +91,91 @@ const MCP_NAMES: Record<string, string> = {
   slack: 'Slack', github: 'GitHub', stripe: 'Stripe', hubspot: 'HubSpot', airtable: 'Airtable',
 };
 
-/** Le nom lisible d'un connecteur MCP : mcp__claude_ai_Gmail__search_threads → Gmail */
+/** Le nom lisible d'un connecteur MCP : mcp__google_drive__search → Google Drive */
 export function mcpName(tool: string): { server: string; action: string } {
   const parts = tool.split('__');
-  const raw = (parts[1] ?? '').replace(/^claude_ai_/, '').replace(/^plugin_[^_]+_/, '');
+  const raw = (parts[1] ?? '').replace(/^plugin_[^_]+_/, '');
   const server = MCP_NAMES[raw.toLowerCase()] ?? raw.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   return { server, action: (parts[2] ?? '').replace(/[_-]+/g, ' ') };
 }
 
-/** L'action, sa phrase (courte, pour la bulle) et le détail complet (pour le panneau). */
-export function describeAct(tool: string, input: Record<string, unknown> | undefined): { kind: ActKind; label: string; detail: string } {
-  const i = input ?? {};
-  switch (tool) {
-    case 'WebSearch': return { kind: 'search', label: `« ${cut(i.query, 44)} » 검색 중`, detail: String(i.query ?? '') };
-    case 'WebFetch': return { kind: 'web', label: `${host(i.url)} 읽는 중`, detail: String(i.url ?? '') };
-    case 'Read': return { kind: 'read', label: `${cut(base(i.file_path), 36)} 읽는 중`, detail: String(i.file_path ?? '') };
-    case 'Glob': return { kind: 'read', label: '폴더를 뒤지는 중', detail: String(i.pattern ?? '') };
-    case 'Grep': return { kind: 'read', label: `« ${cut(i.pattern, 30)} » 찾는 중`, detail: `${i.pattern ?? ''}${i.path ? ' · ' + i.path : ''}` };
-    case 'LS': return { kind: 'read', label: '폴더를 살펴보는 중', detail: String(i.path ?? '') };
-    case 'Write': return { kind: 'write', label: `${cut(base(i.file_path), 36)} 쓰는 중`, detail: String(i.file_path ?? '') };
-    case 'Edit':
-    case 'MultiEdit': return { kind: 'edit', label: `${cut(base(i.file_path), 34)} 고치는 중`, detail: String(i.file_path ?? '') };
-    case 'NotebookEdit': return { kind: 'edit', label: `${cut(base(i.notebook_path), 34)} 고치는 중`, detail: String(i.notebook_path ?? '') };
-    case 'Bash': {
-      const c = String(i.command ?? '').replace(/\s+/g, ' ').trim();
-      return { kind: 'bash', label: `${c.length <= 34 ? `« ${c} »` : cut(i.description || c, 40)} 실행 중`, detail: String(i.command ?? '') };
-    }
-    case 'TodoWrite': return { kind: 'plan', label: '계획을 업데이트하는 중', detail: '' };
-    case 'Skill': return { kind: 'skill', label: `${cut(i.skill ?? i.name, 24)} 방법을 쓰는 중`, detail: String(i.args ?? '') };
-    case 'ToolSearch': return { kind: 'other', label: '알맞은 도구를 찾는 중', detail: String(i.query ?? '') };
+/** Un appel d'outil tel que Devin le raconte (ACP) : nom, catégorie ACP, titre, entrée, fichier touché. */
+export interface ToolCall { name: string; kind: string; title: string; input: Record<string, unknown>; path: string }
+
+/** La première valeur texte trouvée sous l'une de ces clés (les noms exacts varient selon l'outil). */
+function first(i: Record<string, unknown>, keys: string[]): string {
+  for (const k of keys) {
+    const v = i[k];
+    if (typeof v === 'string' && v.trim()) return v;
+    if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'string')) return v.join(' ');
   }
-  if (tool.startsWith('mcp__')) {
-    const { server, action } = mcpName(tool);
+  return '';
+}
+const PATH_KEYS = ['file_path', 'path', 'filePath', 'target_file', 'file', 'notebook_path'];
+
+/** L'action, sa phrase (courte, pour la bulle) et le détail complet (pour le panneau). */
+export function describeTool(t: ToolCall): { kind: ActKind; label: string; detail: string } {
+  const i = t.input;
+  const name = t.name.toLowerCase();
+  const file = first(i, PATH_KEYS) || t.path;
+  const title = cut(t.title, 44);
+  const read = () => ({ kind: 'read' as const, label: file ? `${cut(base(file), 36)} 읽는 중` : title || '파일을 읽는 중', detail: file || t.title });
+  const write = () => ({ kind: 'write' as const, label: file ? `${cut(base(file), 36)} 쓰는 중` : title || '파일을 쓰는 중', detail: file });
+  const edit = () => ({ kind: 'edit' as const, label: file ? `${cut(base(file), 34)} 고치는 중` : title || '파일을 고치는 중', detail: file });
+  const web = () => {
+    const u = first(i, ['url', 'uri']) || t.title;
+    return { kind: 'web' as const, label: `${host(u)} 읽는 중`, detail: u };
+  };
+  const exec = () => {
+    const c = first(i, ['command', 'cmd', 'commandLine', 'script']);
+    const one = c.replace(/\s+/g, ' ').trim();
+    const label = one && one.length <= 34 ? `« ${one} »` : cut(first(i, ['description']) || one || t.title, 40);
+    return { kind: 'bash' as const, label: `${label} 실행 중`, detail: c || t.title };
+  };
+  if (name.startsWith('mcp__')) {
+    const { server, action } = mcpName(name);
     return { kind: 'mcp', label: `${server} 사용 중`, detail: action };
   }
-  return { kind: 'other', label: `${tool} 사용 중`, detail: '' };
+  switch (name) {
+    case 'web_search':
+    case 'web': {
+      const q = first(i, ['query', 'q', 'search_query']) || t.title;
+      return { kind: 'search', label: `« ${cut(q, 44)} » 검색 중`, detail: q };
+    }
+    case 'webfetch':
+    case 'fetch':
+    case 'browser': return web();
+    case 'read':
+    case 'notebook_read': return read();
+    case 'grep': {
+      const p = first(i, ['pattern', 'query', 'regex']);
+      return { kind: 'read', label: p ? `« ${cut(p, 30)} » 찾는 중` : '파일 안을 찾는 중', detail: [p, first(i, ['path'])].filter(Boolean).join(' · ') };
+    }
+    case 'glob':
+    case 'ls': return { kind: 'read', label: '폴더를 뒤지는 중', detail: first(i, ['pattern', 'glob', 'path']) };
+    case 'write': return write();
+    case 'edit':
+    case 'apply_patch':
+    case 'notebook_edit': return edit();
+    case 'exec':
+    case 'bash':
+    case 'shell': return exec();
+    case 'todo_write': return { kind: 'plan', label: '계획을 업데이트하는 중', detail: '' };
+    case 'skill': return { kind: 'skill', label: `${cut(first(i, ['skill', 'name']) || t.title, 24)} 방법을 쓰는 중`, detail: '' };
+    case 'read_subagent': return { kind: 'other', label: '팀원 보고를 확인하는 중', detail: '' };
+  }
+  // un outil sans nom connu : on se fie à la catégorie ACP
+  switch (t.kind) {
+    case 'read': return read();
+    case 'edit':
+    case 'delete':
+    case 'move': return edit();
+    case 'search': return /web|internet/i.test(t.title) ? { kind: 'search', label: `${title} 검색 중`, detail: t.title } : { kind: 'read', label: title || '찾는 중', detail: t.title };
+    case 'execute': return exec();
+    case 'fetch': return web();
+    case 'think': return { kind: 'plan', label: title || '생각하는 중', detail: '' };
+  }
+  return { kind: 'other', label: title || `${t.name || '도구'} 사용 중`, detail: '' };
 }
 
 export const emptyStats = (): MissionStats => ({ agents: 0, searches: 0, pages: 0, reads: 0, writes: 0, commands: 0 });
@@ -156,25 +209,26 @@ const FULL_MAX = 72;
  * La demande de permission : la phrase de la bulle, le détail complet, et `full`
  * (vrai seulement si la bulle montre toute l'action : on peut alors répondre directement dans la bulle).
  */
-export function permissionText(tool: string, input: Record<string, unknown> | undefined, folder: string): { label: string; detail: string; full: boolean } {
-  const i = input ?? {};
-  if (tool === 'Bash') {
-    const c = readableCommand(i.command, folder);
+export function permissionText(t: ToolCall, folder: string): { label: string; detail: string; full: boolean } {
+  const d = describeTool(t);
+  if (d.kind === 'bash') {
+    const c = readableCommand(d.detail, folder);
     const full = c.length > 0 && c.length <= FULL_MAX && !c.includes('\n');
     return { label: `« ${full ? c : cut(c, 48)} » 실행해도 될까요?`, detail: c, full };
   }
-  if (tool === 'Write' || tool === 'Edit' || tool === 'MultiEdit' || tool === 'NotebookEdit') {
-    const raw = String(i.file_path ?? i.notebook_path ?? '');
-    const rel = relToFolder(raw, folder);
-    const inside = !!folder && raw.startsWith(folder + '/') && !rel.includes('..');
-    return { label: `${inside ? rel : raw} ${tool === 'Write' ? '파일을 써도' : '파일을 고쳐도'} 될까요?`, detail: raw, full: inside && rel.length <= FULL_MAX };
+  if ((d.kind === 'write' || d.kind === 'edit') && d.detail) {
+    const raw = d.detail;
+    const relative = !/^([/~]|[A-Za-z]:[\\/])/.test(raw);
+    const rel = relative ? raw : relToFolder(raw, folder);
+    const inside = !rel.split(/[\\/]/).includes('..') && (relative || (!!folder && raw.startsWith(folder + '/')));
+    return { label: `${inside ? rel : raw} ${d.kind === 'write' ? '파일을 써도' : '파일을 고쳐도'} 될까요?`, detail: raw, full: inside && rel.length <= FULL_MAX };
   }
-  if (tool === 'WebFetch') return { label: `${host(i.url)} 읽어도 될까요?`, detail: String(i.url ?? ''), full: false };
-  const detail = relToFolder(JSON.stringify(i, null, 2), folder);
+  if (d.kind === 'web') return { label: `${host(d.detail)} 읽어도 될까요?`, detail: d.detail, full: false };
+  const detail = relToFolder(JSON.stringify(t.input, null, 2), folder);
   const clipped = detail.length > 1500 ? detail.slice(0, 1499) + '…' : detail;
-  if (tool.startsWith('mcp__')) {
-    const { server, action } = mcpName(tool);
+  if (t.name.startsWith('mcp__')) {
+    const { server, action } = mcpName(t.name);
     return { label: `${server} (${action}) 사용해도 될까요?`, detail: clipped, full: false };
   }
-  return { label: `${tool} 사용해도 될까요?`, detail: clipped, full: false };
+  return { label: `${cut(t.title || t.name || '이 작업', 48)}, 해도 될까요?`, detail: clipped, full: false };
 }

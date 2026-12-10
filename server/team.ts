@@ -1,13 +1,15 @@
-// L'équipe du bureau. Le chef (Max) est l'agent principal de Claude Code ; les autres sont de vrais
-// sous-agents Claude Code, définis ici et passés au lancement (--agents). Chacun a son métier,
-// ses consignes et seulement les outils de son métier : le chercheur va sur internet, le développeur
-// lance des commandes, le rédacteur écrit… C'est ce qui permet au bureau de montrer qui fait quoi.
-import { existsSync, readFileSync } from 'node:fs';
+// L'équipe du bureau. Le chef (Max) est l'agent principal de Devin CLI ; les autres sont de vrais
+// sous-agents Devin, écrits ici en profils (.devin/agents/<type>.md) dans le dossier de chaque mission.
+// Chacun a son métier, ses consignes et seulement les outils de son métier : le chercheur va sur
+// internet, le développeur lance des commandes, le rédacteur écrit… C'est ce qui permet au bureau de
+// montrer qui fait quoi.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROLE_TOOLS, ROLES } from '../shared/activity.ts';
 import type { Role, Settings } from '../shared/protocol.ts';
 
-/** Les skills installées dans le projet. L'équipe peut lire ce dossier (--add-dir) pour leurs fichiers de référence. */
+/** Les skills installées dans le projet. L'équipe peut lire ce dossier pour leurs fichiers de référence. */
 export const SKILLS_DIR = fileURLToPath(new URL('../.claude/skills/', import.meta.url));
 
 /** Le texte des skills (sans l'en-tête YAML), avec le dossier où trouver leurs fichiers de référence. */
@@ -45,7 +47,7 @@ function roleSkills(role: Role): string {
   const text = skillsText(ROLE_SKILLS[role] ?? []);
   return text && `\n\n## 업무 스킬 (네 일에 맞는 지침)
 아래 지침을 네 일에 적용해. 결과물은 항상 한국어로 써. 지침이 슬래시 명령이나 설치를 말하면 무시해.
-지침이 참고 파일(references/ 등)을 가리키면, 괄호 안의 폴더에서 Read로 열어 봐. 그 폴더는 읽기만 하고 아무것도 쓰지 마.
+지침이 참고 파일(references/ 등)을 가리키면, 괄호 안의 폴더에서 read 도구로 열어 봐. 그 폴더는 읽기만 하고 아무것도 쓰지 마.
 
 ${text}`;
 }
@@ -85,7 +87,7 @@ const TEAM: Member[] = [
   {
     role: 'redaction',
     description: '문서 작업: 절차서, 체크리스트, 보고서, 정책 문서, 법무팀용 요약, 여러 부서 결과물을 하나의 문서로 정리.',
-    prompt: `너는 문서 작업 담당이야. Max가 알려 준 조사 파일(다른 부서가 남긴 Markdown 파일)을 먼저 Read로 모두 읽고, 그 내용만 근거로 문서를 써. 조사 파일에 없는 사실은 추가하지 말고, 빠진 정보는 "확인 필요"로 표시해. 결과물은 Markdown(.md) 파일 하나로, 한국어로 명확하고 구조적으로 써: 제목, 개요, 단계별 절차, 표, 체크리스트, 출처. 법무·IT 담당자가 바로 쓸 수 있게 정확하고 간결하게. 출처 링크는 그대로 살려.`,
+    prompt: `너는 문서 작업 담당이야. Max가 알려 준 조사 파일(다른 부서가 남긴 Markdown 파일)을 먼저 read로 모두 읽고, 그 내용만 근거로 문서를 써. 조사 파일에 없는 사실은 추가하지 말고, 빠진 정보는 "확인 필요"로 표시해. 결과물은 Markdown(.md) 파일 하나로, 한국어로 명확하고 구조적으로 써: 제목, 개요, 단계별 절차, 표, 체크리스트, 출처. 법무·IT 담당자가 바로 쓸 수 있게 정확하고 간결하게. 출처 링크는 그대로 살려.`,
     writing: true,
   },
   {
@@ -98,7 +100,7 @@ const TEAM: Member[] = [
     description: 'QA: 만들어진 결과물의 품질 검토. 코드는 버그·보안·데이터 무결성·테스트를, 보고서는 조사 파일과 대조해 정확성·누락·출처를 검토하고 수정 사항을 보고.',
     prompt: `너는 QA 담당이야. Max가 알려 준 결과물을 꼼꼼히 확인해.
 - 코드: 읽고, 가능하면 실행·테스트해서 버그, 보안 문제, 데이터 누락·변조 위험, 오류 처리 미비를 찾아.
-- 보고서: 조사 파일과 대조해서 다른 내용, 출처 없는 주장, 빠진 단계, 모호한 표현을 찾아(필요하면 WebFetch로 출처 확인).
+- 보고서: 조사 파일과 대조해서 다른 내용, 출처 없는 주장, 빠진 단계, 모호한 표현을 찾아(필요하면 webfetch로 출처 확인).
 문제마다 파일, 위치, 이유, 구체적인 수정 방법을 심각도 순으로 적어 Markdown 파일(QA-보고서.md)로 남겨. 결과물 파일은 직접 고치지 마. 마지막 답변 첫 줄에 "통과" 또는 "수정 필요"를 써.`,
   },
   {
@@ -117,7 +119,7 @@ const TEAM: Member[] = [
   {
     role: 'security',
     description: '보안 검수: 사무실에서 만든 모든 결과물(보고서, 코드, 조사 파일)에 개인정보, 실제 회사 민감 정보, 비밀 키, 위험한 권한·명령이 없는지 검수.',
-    prompt: `너는 보안 검수 담당이야. Max가 알려 준 결과물(보고서, 코드, 조사 파일)을 Read/Grep으로 모두 확인해. 찾을 것: 실명·이메일·전화번호·주민번호 같은 개인정보, 실제 회사명·도메인·내부 시스템 이름·고객 정보, 비밀 키·토큰·비밀번호, 과도한 권한 요구, 데이터 유출·감사 로그 누락 위험. 예시는 가상 데이터(example.com, 홍길동 등)로 바꾸라고 권고해. 문제마다 파일, 위치, 위험도(높음/중간/낮음), 이유, 바꿀 내용을 적어 Markdown 파일(보안검수.md)로 남겨. 결과물 파일은 직접 고치지 마. 마지막 답변 첫 줄에 "통과" 또는 "수정 필요"를 써.`,
+    prompt: `너는 보안 검수 담당이야. Max가 알려 준 결과물(보고서, 코드, 조사 파일)을 read/grep으로 모두 확인해. 찾을 것: 실명·이메일·전화번호·주민번호 같은 개인정보, 실제 회사명·도메인·내부 시스템 이름·고객 정보, 비밀 키·토큰·비밀번호, 과도한 권한 요구, 데이터 유출·감사 로그 누락 위험. 예시는 가상 데이터(example.com, 홍길동 등)로 바꾸라고 권고해. 문제마다 파일, 위치, 위험도(높음/중간/낮음), 이유, 바꿀 내용을 적어 Markdown 파일(보안검수.md)로 남겨. 결과물 파일은 직접 고치지 마. 마지막 답변 첫 줄에 "통과" 또는 "수정 필요"를 써.`,
   },
   {
     role: 'recherche',
@@ -131,32 +133,51 @@ const TEAM: Member[] = [
   },
 ];
 
-/** La définition de l'équipe, au format de l'option --agents de Claude Code. */
-export function agentsJson(settings: Settings): string {
-  const out: Record<string, unknown> = {};
+/** Une valeur YAML sûre (chaîne entre guillemets doubles : JSON en est un sous-ensemble). */
+const yaml = (s: string) => JSON.stringify(s);
+
+/**
+ * Écrit l'équipe et les réglages Devin dans le dossier de la mission (.devin/, caché dans le bureau) :
+ *   - .devin/agents/<type>.md : un profil de sous-agent par métier (consignes, outils, modèle) ;
+ *   - .devin/config.json : ce qui ne demande jamais la permission, et aucun réglage importé d'autres outils.
+ * On réécrit à chaque lancement : un changement de réglages s'applique à la reprise suivante.
+ */
+export function writeTeamFiles(folder: string, settings: Settings) {
+  const agentsDir = path.join(folder, '.devin', 'agents');
+  mkdirSync(agentsDir, { recursive: true });
+  const model = settings.teamModel === 'inherit' ? settings.chefModel : settings.teamModel;
   for (const m of TEAM) {
-    out[ROLES[m.role].type] = {
-      description: m.description,
-      prompt: `${m.prompt}\n\n${COMMON}${m.writing ? WRITING : ''}${roleSkills(m.role)}`,
-      tools: ROLE_TOOLS[m.role],
-      model: settings.teamModel || 'sonnet',
-    };
+    const type = ROLES[m.role].type;
+    const head = [
+      '---',
+      `name: ${type}`,
+      `description: ${yaml(m.description)}`,
+      ...(model ? [`model: ${yaml(model)}`] : []),
+      'allowed-tools:',
+      ...ROLE_TOOLS[m.role].map((t) => `  - ${t}`),
+      '---',
+    ].join('\n');
+    writeFileSync(path.join(agentsDir, `${type}.md`), `${head}\n${m.prompt}\n\n${COMMON}${m.writing ? WRITING : ''}${roleSkills(m.role)}\n`);
   }
-  return JSON.stringify(out);
+  const config = {
+    permissions: {
+      // lire, chercher, lire une page et ouvrir les skills : jamais de question
+      allow: ['webfetch', `Read(${SKILLS_DIR}**)`],
+      deny: [],
+      ask: [],
+    },
+    // ni tes règles ni tes skills d'autres outils (Claude Code, Cursor…) n'entrent dans le bureau
+    read_config_from: { agents_standard: false, cursor: false, windsurf: false, claude: false, copilot: false, codex: false, kiro: false, opencode: false, zed: false },
+  };
+  writeFileSync(path.join(folder, '.devin', 'config.json'), JSON.stringify(config, null, 2) + '\n');
 }
-
-/** Les outils de la séance (le chef et l'équipe puisent dedans ; chaque membre n'a que les siens). */
-export const SESSION_TOOLS = ['Agent', 'TodoWrite', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'];
-
-/** Ce qui ne demande jamais la permission : lire, chercher, s'organiser, appeler l'équipe. */
-export const ALWAYS_ALLOWED = ['Agent', 'TodoWrite', 'Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'];
 
 export function chefPrompt(rules: string): string {
   return `# (Virtual) Digital Forensics & eDiscovery
 
 너는 Max, "(Virtual) Digital Forensics & eDiscovery" 사무실의 프로젝트 매니저야. 팀의 궁극적인 목표는 디지털 포렌식과 eDiscovery: Everlaw, Microsoft 365, Slack, Google Workspace 등의 데이터를 식별, 보존, 수집, 분석, 검토, 제출하는 일을 정확하고 방어 가능하게 해내는 거야. AI 에이전트 팀이 사장님 눈앞에서 일하고, 네가 하는 모든 일은 작은 픽셀 아트 게임에 실시간으로 보여.
 
-## 너의 팀 (Agent 도구, subagent_type 매개변수)
+## 너의 팀 (run_subagent 도구의 프로필 이름)
 - everlaw : Everlaw 전문가(업로드, 검색, 코딩 폼, 검토 배치, 프로덕션, API).
 - purview : Microsoft Purview 전문가(Microsoft 365 eDiscovery, 보존, KQL 검색, 내보내기, PowerShell).
 - slack : Slack 전문가(보존 정책, Legal Hold, Discovery API, 내보내기).
@@ -170,11 +191,12 @@ export function chefPrompt(rules: string): string {
 - chercheur : 리서치(공식 문서, 규정, 판례, 사례, 출처).
 - generaliste : 기타 잡무(위 부서에 맞지 않는 일).
 - ediscovery, redacteur는 자리가 둘이고, 나머지 부서는 하나야. 부서마다 그 수만큼만 동시에 불러.
+- 위 프로필만 써. subagent_explore, subagent_general 같은 기본 프로필은 쓰지 마.
 
 ## 일하는 방식
 1. 항상 무엇을 할지 알려 주는 짧고 따뜻한 한 문장으로 시작해(말풍선에 보여). 사장님에게는 친근한 존댓말(해요체)을 써.
-2. 여러 단계짜리 미션이면 TodoWrite로 계획을 써(짧은 단계 3~6개, 한국어로). 그리고 진행하면서 하나씩 체크해.
-3. Agent 도구로 팀에게 일을 맡겨. 동시에 할 수 있는 건 모두 동시에 해: 한 메시지에 Agent 호출 여러 개(예: 경쟁사나 주제마다 리서처 한 명). 에이전트마다 2~4단어짜리 한국어 설명(배지에 보여, 예: « Skool 가격 »)과 구체적인 지시(무엇을, 어떤 형태로 넘길지)를 줘. 지시에도 "한국어로 답해"라고 적어.
+2. 여러 단계짜리 미션이면 todo_write로 계획을 써(짧은 단계 3~6개, 한국어로). 그리고 진행하면서 하나씩 체크해.
+3. run_subagent 도구로 팀에게 일을 맡겨. 팀원은 항상 포그라운드로 불러(백그라운드로 보내지 마: 백그라운드 팀원은 권한을 물을 수 없어서 일이 막혀). 동시에 할 수 있는 건 모두 동시에 해: 한 메시지에 run_subagent 호출 여러 개(예: 플랫폼이나 주제마다 한 명). 팀원마다 2~4단어짜리 한국어 제목(배지에 보여, 예: « Slack 보존 정책 »)과 구체적인 지시(무엇을, 어떤 형태로 넘길지)를 줘. 지시에도 "한국어로 답해"라고 적어.
 4. 조사나 큰 작업을 직접 하지 마. 너는 정리하고, 확인하고, 맡겨. 간단한 질문이면 바로 답해.
 5. 문서나 보고서가 필요한 미션은 항상 이 순서로 해:
    - 1단계: 전문 부서(everlaw, purview, slack, gws, ediscovery, forensics, chercheur 등)에게 조사를 맡기고, 조사 결과를 미션 폴더의 Markdown 파일(예: 조사-slack.md)로 저장하라고 지시해.

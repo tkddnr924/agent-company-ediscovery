@@ -2,7 +2,7 @@
 //   - « Règlement du bureau.md » : ce que l'équipe doit savoir sur toi (Max le lit avant chaque mission) ;
 //   - « Missions/ » : un dossier par mission, où l'équipe range tout ce qu'elle produit ;
 //   - « .bureau/ » (caché) : l'état du bureau et l'enregistrement de chaque mission (pour la rejouer).
-// Une mission = une séance Claude Code lancée dans le dossier de la mission. On peut lui reparler
+// Une mission = une séance Devin CLI (ACP) ouverte dans le dossier de la mission. On peut lui reparler
 // une fois finie (retouches) : la même séance reprend.
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
@@ -10,9 +10,9 @@ import { appendFile, copyFile, mkdir, readdir, readFile, rename, stat, unlink, w
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { countStats, emptyStats } from '../shared/activity.ts';
-import type { ClaudeInfo, FileInfo, ImageAttachment, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
-import { ClaudeProcess, Normalizer, type ClaudeBinary, type TurnResult } from './claude.ts';
-import { agentsJson, ALWAYS_ALLOWED, chefPrompt, SESSION_TOOLS, SKILLS_DIR } from './team.ts';
+import type { DevinInfo, FileInfo, ImageAttachment, Logged, MissionInfo, OfficeEvent, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
+import { DevinProcess, Normalizer, type DevinBinary, type TurnResult } from './devin.ts';
+import { chefPrompt, writeTeamFiles } from './team.ts';
 
 const RULES_FILE = 'Règlement du bureau.md';
 
@@ -32,7 +32,7 @@ const RULES_TEMPLATE = `# 사무실 규칙
 
 const README = `# 에이전트 사무실
 
-여기서 내 AI 에이전트 팀(Claude Code 에이전트)이 일해요.
+여기서 내 AI 에이전트 팀(Devin CLI 에이전트)이 일해요.
 
 - « Règlement du bureau.md » : 팀이 알아야 할 내 정보예요. 팀장 Max가 미션 전에 읽어요.
 - « Missions » : 미션마다 폴더가 하나씩 있어요. 팀이 만든 결과물(보고서, 웹페이지, 글)이 모두 여기 들어가요.
@@ -41,9 +41,19 @@ const README = `# 에이전트 사무실
 지우면 처음부터 다시 시작할 수 있어요.
 `;
 
-const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto' };
-const CHEF_MODELS = ['', 'sonnet', 'opus', 'haiku', 'fable'];
-const TEAM_MODELS = ['sonnet', 'haiku', 'opus', 'fable', 'inherit'];
+const DEFAULT_SETTINGS: Settings = { chefModel: '', teamModel: '', permission: 'auto' };
+// '' = le modèle par défaut de Devin (pour l'équipe : le modèle de sous-agent par défaut)
+const CHEF_MODELS = ['', 'swe', 'sonnet', 'opus', 'gpt'];
+const TEAM_MODELS = ['', 'swe', 'sonnet', 'opus', 'gpt', 'inherit'];
+
+/** Des réglages valides : chaque valeur inconnue (ancienne version, fichier modifié) reprend celle de `cur`. */
+function pickSettings(p: Partial<Settings>, cur: Settings): Settings {
+  return {
+    chefModel: typeof p.chefModel === 'string' && CHEF_MODELS.includes(p.chefModel) ? p.chefModel : cur.chefModel,
+    teamModel: typeof p.teamModel === 'string' && TEAM_MODELS.includes(p.teamModel) ? p.teamModel : cur.teamModel,
+    permission: p.permission === 'ask' || p.permission === 'auto' ? p.permission : cur.permission,
+  };
+}
 const IDLE_STOP_MS = 15 * 60 * 1000;
 const MAX_LOG = 8000;
 const MAX_MISSIONS = 300;
@@ -57,13 +67,9 @@ const versionDirName = (rel: string) => rel.replace(/[\\/]+/g, '__').replace(/[^
 interface State { missions: MissionInfo[]; settings: Settings }
 
 interface Live {
-  proc: ClaudeProcess;
+  proc: DevinProcess;
   norm: Normalizer;
   stopping: boolean;
-  /** le dernier message envoyé (pour le renvoyer si la reprise de séance échoue) */
-  lastText: string;
-  lastImages: ImageAttachment[];
-  resumed: boolean;
 }
 
 interface Current {
@@ -109,13 +115,12 @@ export class Bureau {
   private state: State = { missions: [], settings: { ...DEFAULT_SETTINGS } };
   private saveTimer: NodeJS.Timeout | null = null;
   current: Current | null = null;
-  quota: Quota | null = null;
 
-  private claude: ClaudeBinary | null;
+  private devin: DevinBinary | null;
   private broadcast: (m: ServerMsg) => void;
 
-  constructor(claude: ClaudeBinary | null, broadcast: (m: ServerMsg) => void, dir?: string) {
-    this.claude = claude;
+  constructor(devin: DevinBinary | null, broadcast: (m: ServerMsg) => void, dir?: string) {
+    this.devin = devin;
     this.broadcast = broadcast;
     this.dir = dir ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'Documents');
     this.missionsDir = path.join(this.dir, 'Missions');
@@ -133,26 +138,21 @@ export class Bureau {
     if (existsSync(this.stateFile)) {
       try {
         const s = JSON.parse(await readFile(this.stateFile, 'utf8')) as Partial<State>;
-        this.state = { missions: Array.isArray(s.missions) ? s.missions : [], settings: { ...DEFAULT_SETTINGS, ...(s.settings ?? {}) } };
+        this.state = { missions: Array.isArray(s.missions) ? s.missions : [], settings: pickSettings(s.settings ?? {}, DEFAULT_SETTINGS) };
       } catch { /* état illisible : on repart proprement */ }
     }
     // une mission restée « au travail » (le bureau a été coupé pendant qu'elle tournait) est arrêtée
     for (const m of this.state.missions) if (m.status === 'working') m.status = 'stopped';
   }
 
-  claudeInfo(): ClaudeInfo {
-    return this.claude ? { found: true, version: this.claude.version, path: this.claude.path } : { found: false };
+  devinInfo(): DevinInfo {
+    return this.devin ? { found: true, version: this.devin.version, path: this.devin.path } : { found: false };
   }
 
   get settings() { return this.state.settings; }
 
   setSettings(p: Partial<Settings>) {
-    const cur = this.state.settings;
-    this.state.settings = {
-      chefModel: typeof p.chefModel === 'string' && CHEF_MODELS.includes(p.chefModel) ? p.chefModel : cur.chefModel,
-      teamModel: typeof p.teamModel === 'string' && TEAM_MODELS.includes(p.teamModel) ? p.teamModel : cur.teamModel,
-      permission: p.permission === 'ask' || p.permission === 'auto' ? p.permission : cur.permission,
-    };
+    this.state.settings = pickSettings(p, this.state.settings);
     this.save();
     this.broadcast({ t: 'settings', settings: this.state.settings });
   }
@@ -164,7 +164,7 @@ export class Bureau {
   hello(): ServerMsg {
     const c = this.current;
     return {
-      t: 'hello', claude: this.claudeInfo(), dir: this.dir, settings: this.settings, quota: this.quota,
+      t: 'hello', devin: this.devinInfo(), dir: this.dir, settings: this.settings,
       missions: this.missions(), current: c ? { mission: c.mission, log: c.log } : null,
     };
   }
@@ -175,7 +175,7 @@ export class Bureau {
   async start(prompt: string, images: ImageAttachment[] = []) {
     const text = prompt.trim() || (images.length ? '첨부한 이미지를 봐 주세요.' : '');
     if (!text) throw new Error('Max에게 원하는 걸 말해 주세요.');
-    if (!this.claude) throw new Error('이 컴퓨터에 Claude Code가 설치되어 있지 않아요.');
+    if (!this.devin) throw new Error('이 컴퓨터에 Devin CLI가 설치되어 있지 않아요.');
     if (this.current?.mission.status === 'working') throw new Error('팀이 이미 미션을 하고 있어요. 끝날 때까지 기다리거나, 멈춰 주세요.');
     if (this.current) this.close();
 
@@ -209,13 +209,11 @@ export class Bureau {
     if (!cur) throw new Error('먼저 미션을 시작해 주세요.');
     const clean = text.trim() || (images.length ? '첨부한 이미지를 봐 주세요.' : '');
     if (!clean) return;
-    if (!this.claude) throw new Error('이 컴퓨터에 Claude Code가 설치되어 있지 않아요.');
+    if (!this.devin) throw new Error('이 컴퓨터에 Devin CLI가 설치되어 있지 않아요.');
     let l = cur.live;
     if (!l || !l.proc.alive) l = this.spawn(cur);
     if (cur.idleTimer) { clearTimeout(cur.idleTimer); cur.idleTimer = null; }
     const message = images.length ? `${clean}\n\n${this.saveImages(cur, images)}` : clean;
-    l.lastText = message;
-    l.lastImages = images;
     cur.stopAsked = false;
     if (cur.mission.status !== 'working') {
       cur.mission.status = 'working';
@@ -224,10 +222,11 @@ export class Bureau {
       this.broadcast({ t: 'mission', mission: cur.mission });
     }
     this.record(cur, { k: 'start', text: images.length ? `${clean} (이미지 ${images.length}장 첨부)` : clean });
+    l.norm.turnStarted();
     l.proc.send(message, images);
   }
 
-  /** Les images jointes vont dans « 첨부/ » du dossier de la mission : l'équipe peut les rouvrir avec Read. */
+  /** Les images jointes vont dans « 첨부/ » du dossier de la mission : l'équipe peut les rouvrir avec read. */
   private saveImages(cur: Current, images: ImageAttachment[]): string {
     const dir = path.join(cur.mission.folder, '첨부');
     mkdirSync(dir, { recursive: true });
@@ -239,35 +238,37 @@ export class Bureau {
       writeFileSync(path.join(cur.mission.folder, name), Buffer.from(img.data, 'base64'));
       return name;
     });
-    return `[첨부 이미지 ${images.length}장: ${names.join(', ')}]\n이미지는 이 메시지에 들어 있어요. 하위 에이전트가 봐야 하면 이 파일 이름을 알려 주고 Read로 열라고 지시해.`;
+    return `[첨부 이미지 ${images.length}장: ${names.join(', ')}]\n이미지는 이 메시지에 들어 있어요. 하위 에이전트가 봐야 하면 이 파일 이름을 알려 주고 read 도구로 열라고 지시해.`;
   }
 
-  private spawn(cur: Current, opts: { fresh?: boolean } = {}): Live {
-    if (!this.claude) throw new Error('이 컴퓨터에 Claude Code가 설치되어 있지 않아요.');
+  private spawn(cur: Current): Live {
+    if (!this.devin) throw new Error('이 컴퓨터에 Devin CLI가 설치되어 있지 않아요.');
     const s = this.settings;
-    const resume = opts.fresh ? undefined : cur.mission.sessionId;
+    writeTeamFiles(cur.mission.folder, s);
     // le Normalizer renvoie vers la mission courante ; « proc » est connu dès que la ligne suivante a tourné
     const norm: Normalizer = new Normalizer({
       emit: (ev) => { if (cur.live?.proc === proc) this.onEvent(cur, ev); },
-      onQuota: (q) => { this.quota = q; this.broadcast({ t: 'quota', quota: q }); },
       onResult: (r) => { if (cur.live?.proc === proc) this.onResult(cur, r); },
       folder: cur.mission.folder,
       names: cur.names,
     });
-    const proc: ClaudeProcess = new ClaudeProcess(
+    // un ancien processus qui parle encore n'a plus la parole
+    const mine = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { if (cur.live?.proc === proc) f(...a); };
+    const proc: DevinProcess = new DevinProcess(
       {
-        bin: this.claude.path, cwd: cur.mission.folder, permissionMode: s.permission === 'ask' ? 'acceptEdits' : 'auto',
-        model: s.chefModel || undefined, resume, tools: SESSION_TOOLS, allowedTools: ALWAYS_ALLOWED,
-        agents: agentsJson(s), appendSystemPrompt: chefPrompt(readRules(this.dir)), addDirs: [SKILLS_DIR], useApiKey: process.env.BUREAU_USE_API_KEY === '1',
+        bin: this.devin.path, cwd: cur.mission.folder, permissionMode: s.permission === 'ask' ? 'accept-edits' : 'smart',
+        model: s.chefModel || undefined, resume: cur.mission.sessionId, instructions: chefPrompt(readRules(this.dir)),
       },
-      (m) => {
-        if (cur.live?.proc !== proc) return; // un ancien processus qui parle encore
-        const refuse = norm.handle(m);
-        if (refuse) proc.refuseControl(refuse);
+      {
+        ready: mine((info) => norm.ready(info)),
+        update: mine((sid, u) => norm.update(sid, u)),
+        permission: mine((id, p) => norm.permission(id, p)),
+        turnEnd: mine((r) => norm.turnEnd(r)),
+        failed: mine((msg) => norm.failed(msg)),
       },
       (code, signal, stderr) => this.onExit(cur, proc, code, signal, stderr),
     );
-    const l: Live = { proc, norm, stopping: false, lastText: '', lastImages: [], resumed: !!resume };
+    const l: Live = { proc, norm, stopping: false };
     cur.live = l;
     proc.start();
     return l;
@@ -287,9 +288,6 @@ export class Bureau {
   }
 
   private onResult(cur: Current, r: TurnResult) {
-    const l = cur.live;
-    // des membres de l'équipe travaillent encore : Max reprendra la main quand ils auront rendu leur travail
-    if (l && l.norm.present.size > 0 && r.ok && !cur.stopAsked) return;
     this.finish(cur, r.ok, r.text.trim() || cur.lastChefText, r.ms, cur.stopAsked);
   }
 
@@ -321,25 +319,15 @@ export class Bureau {
     }, IDLE_STOP_MS);
   }
 
-  private onExit(cur: Current, proc: ClaudeProcess, code: number | null, signal: string | null, stderr: string) {
+  private onExit(cur: Current, proc: DevinProcess, code: number | null, signal: string | null, stderr: string) {
     const l = cur.live;
     if (!l || l.proc !== proc) return;
     cur.live = null;
-    const failed = !l.stopping && (code !== 0 || signal !== null);
-    // La séance à reprendre n'existe plus (Claude Code efface les vieilles séances) : on repart de zéro.
-    if (failed && l.resumed && !l.norm.started && l.lastText && this.current === cur) {
-      this.record(cur, { k: 'error', message: '이전 대화를 찾을 수 없어요. 마지막 메시지로 처음부터 다시 시작할게요.' });
-      cur.mission.sessionId = undefined;
-      const fresh = this.spawn(cur, { fresh: true });
-      fresh.lastText = l.lastText;
-      fresh.lastImages = l.lastImages;
-      fresh.proc.send(l.lastText, l.lastImages);
-      return;
-    }
     if (cur.mission.status === 'working') {
+      const failed = !l.stopping && (code !== 0 || signal !== null);
       const message = failed
-        ? (stderr.split('\n').filter(Boolean).slice(-3).join(' ') || (signal ? `Claude Code가 멈췄어요 (${signal}).` : `Claude Code가 멈췄어요 (코드 ${code}).`))
-        : 'Claude Code가 멈췄어요.';
+        ? (stderr.split('\n').filter(Boolean).slice(-3).join(' ') || (signal ? `Devin CLI가 멈췄어요 (${signal}).` : `Devin CLI가 멈췄어요 (코드 ${code}).`))
+        : 'Devin CLI가 멈췄어요.';
       if (!cur.stopAsked) this.record(cur, { k: 'error', message });
       // les membres de l'équipe encore présents s'en vont
       for (const id of l.norm.present) this.record(cur, { k: 'leave', who: id, ok: false, tokens: 0, tools: 0, ms: 0 });
@@ -463,15 +451,22 @@ export class Bureau {
     const cur = this.current;
     if (!cur || cur.mission.status !== 'working') return;
     cur.stopAsked = true;
-    if (cur.live?.proc.alive) cur.live.proc.interrupt();
-    else this.finish(cur, false, cur.lastChefText, 0, true);
+    const l = cur.live;
+    if (!l?.proc.alive) { this.finish(cur, false, cur.lastChefText, 0, true); return; }
+    // ACP : les demandes de permission ouvertes reçoivent « annulé », puis le tour s'arrête
+    for (const id of l.norm.pendingRequests()) {
+      l.proc.respond(id, { outcome: { outcome: 'cancelled' } });
+      l.norm.forgetRequest(id);
+      this.record(cur, { k: 'ask_done', requestId: id, allow: false, cancelled: true });
+    }
+    l.proc.interrupt();
   }
 
   answer(requestId: string, allow: boolean) {
     const cur = this.current;
     const l = cur?.live;
     if (!cur || !l || !l.norm.hasRequest(requestId)) return;
-    l.proc.answerPermission(requestId, allow, l.norm.inputOf(requestId));
+    l.proc.respond(requestId, l.norm.outcome(requestId, allow));
     l.norm.forgetRequest(requestId);
     this.record(cur, { k: 'ask_done', requestId, allow });
   }

@@ -1,6 +1,6 @@
 # 에이전트 사무실 (eDiscovery): Claude Code 작업 노트
 
-진짜 Claude Code 하위 에이전트들이 픽셀 아트 사무실에서 eDiscovery 업무를 하는 모습을 보여 주는 내부용 도구예요.
+진짜 Devin CLI 하위 에이전트들이 픽셀 아트 사무실에서 eDiscovery 업무를 하는 모습을 보여 주는 내부용 도구예요.
 [Le Bureau des agents](https://github.com/devlikemasta/bureau-des-agents)(MIT)를 바탕으로 한국어, eDiscovery 부서, 새 UI로 바꿨어요.
 코드를 고치기 전에 이 파일과 `PRODUCT.md`를 먼저 읽으세요.
 
@@ -16,9 +16,12 @@ Node 22.18 이상이 서버 TypeScript를 바로 실행해요(타입 제거). `s
 
 ## 구조
 
+- **`server/devin.ts`**: `devin acp` 프로세스와 JSON-RPC(ACP) 연결(`DevinProcess`), ACP 업데이트를 사무실 이벤트로 바꾸는 `Normalizer`.
+  `run_subagent` 호출 = 팀원 출근(hire), `subagent_update`의 자식 세션 = 그 팀원의 작업, `plan` = 계획, `session/request_permission` = 권한 말풍선.
 - **`server/team.ts`**: 부서(하위 에이전트) 정의, 각 부서의 지시문, Max(프로젝트 매니저)의 지시문과 일하는 순서.
+  `writeTeamFiles()`가 미션 폴더에 `.devin/agents/<type>.md`(부서 프로필)와 `.devin/config.json`(권한, 설정 가져오기 끔)을 써요.
   부서 지시문과 순서를 바꾸려면 여기를 고쳐요.
-- **`shared/activity.ts`**: 부서 이름, 색, 하위 에이전트 타입, 도구 목록(`ROLE_TOOLS`), 로봇 이름.
+- **`shared/activity.ts`**: 부서 이름, 색, 하위 에이전트 타입, Devin 도구 목록(`ROLE_TOOLS`), 로봇 이름, 도구 호출 → 말풍선(`describeTool`).
 - **`shared/protocol.ts`**: 서버와 브라우저 사이 메시지, `Role` 타입.
 - **`src/engine/`**: 픽셀 아트 사무실(캔버스 352 × 256). 부서 구역과 책상은 `layout.ts`, 간판은 `room.ts`/`hits.ts`,
   책상 소품은 `furniture.ts`, 로봇 액세서리는 `robots.ts`.
@@ -45,15 +48,15 @@ Node 22.18 이상이 서버 TypeScript를 바로 실행해요(타입 제거). `s
 
 ## 스킬 (`.claude/skills/`)
 
-- 사무실 에이전트는 `--restricted`로 돌아서 스킬을 스스로 찾지 못해요. 그래서 `server/team.ts`가 서버 시작 때 SKILL.md를 읽어
-  지시문에 붙이고, 참고 파일을 읽을 수 있게 `.claude/skills/`를 `--add-dir`로 열어 줘요. 스킬을 바꾸면 서버를 다시 시작하세요.
+- 부서 프로필에는 스킬이 자동으로 붙지 않아요. 그래서 `server/team.ts`가 서버 시작 때 SKILL.md를 읽어
+  지시문에 붙이고, 참고 파일을 읽을 수 있게 `.devin/config.json`에서 `.claude/skills/` 읽기를 허용해요. 스킬을 바꾸면 서버를 다시 시작하세요.
 - **글쓰기 스킬**: `i-have-adhd`, `ponytail`, `humanizer` → Max와 문서 작업 부서(`TEAM` 항목의 `writing: true`).
 - **업무 스킬**(`ROLE_SKILLS`): Purview `purview-ediscovery`, `purview-audit`, `purview-for-m365`, `kql` ·
   eDiscovery `legal-hold`, `privilege-log-review`, `legal-risk-assessment` · Forensics `acquiring-disk-image-with-dd-and-dcfldd`,
   `incident-response` · 보안 `security-review`, `pii-detect` · QA `code-review` · 문서 작업 `legal-writing`, `docx` ·
   코드 `powershell-master`. 부서를 부를 때마다 이 내용이 들어가서 토큰이 늘어요.
 - **find-skills**: 부서에 맞는 스킬을 찾을 때 써요(`npx skills find <키워드>`).
-- **디자인 스킬**: `impeccable`, `frontend-design`, `emil-design-eng`, `ui-ux-pro-max`, `unslop`. 이 저장소에서 Claude Code로 UI를 고칠 때 써요.
+- **디자인 스킬**: `impeccable`, `frontend-design`, `emil-design-eng`, `ui-ux-pro-max`, `unslop`. 이 저장소의 UI를 고칠 때 써요.
   디자인 방향은 "카테고리 표준"(Linear, Vercel, Raycast 수준)이에요. 제품 정보는 `PRODUCT.md`.
 - 스킬 버전은 `skills-lock.json`에 있어요. 업데이트: `npx skills update`.
 
@@ -64,11 +67,14 @@ Node 22.18 이상이 서버 TypeScript를 바로 실행해요(타입 제거). `s
 - **UI**: 강조색은 파란색 하나(`--accent`), 글꼴은 Pretendard. 그라데이션, 번짐 효과, 이모지 아이콘 금지.
 - **전체 경로나 사용자 이름을 화면에 보이지 않기**: `tidy()`(`src/ui/tidy.ts`), `tilde()`(`src/ui/format.ts`).
 - **가볍게**: 미션 중 최대 24fps, 대기 중 8fps, 탭이 숨으면 그리지 않음. 무거운 라이브러리 금지.
-- **보안**: 서버는 127.0.0.1에서만 듣고 WebSocket origin을 확인해요. 팀은 `--restricted`로, 부서별 도구만 써요.
-  만든 사이트는 `/apercu/` 샌드박스(CSP `sandbox`)에서 보여요. 결과물에 실제 개인정보나 회사 정보를 넣지 않아요.
+- **보안**: 서버는 127.0.0.1에서만 듣고 WebSocket origin을 확인해요. 팀은 부서별 도구만 쓰고(`allowed-tools`), 폴더 밖 쓰기와
+  위험한 명령은 Devin 권한 모드가 사용자에게 물어봐요. 만든 사이트는 `/apercu/` 샌드박스(CSP `sandbox`)에서 보여요. 결과물에 실제 개인정보나 회사 정보를 넣지 않아요.
 - **zustand**: 새 배열이나 객체를 돌려주는 셀렉터는 `useShallow`를 써요.
 
-## 구독을 쓰지 않고 테스트하기
+## Devin 없이 테스트하기
+
+ACP 형식(필드 이름, `run_subagent` 입력, 서브에이전트 이벤트)은 문서 기준으로 맞췄고 실제 Devin으로는 아직 검증하지 않았어요.
+`Normalizer`는 이름이 다른 필드도 받아들이게 되어 있어요. 실제 Devin에서 말풍선이나 출근이 이상하면 `server/devin.ts`부터 보세요.
 
 녹화된 미션은 그대로 다시 재생돼요(`H` → 다시 재생). 브라우저 콘솔의 `window.__bureau`로 스토어, 월드, 카메라,
 `playReplay(mission, log, speed)`에 접근할 수 있어요. 데모 미션은 `public/demo/mission.json`(원본 프랑스어 녹화)이에요.

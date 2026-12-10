@@ -1,9 +1,9 @@
-// Les fenêtres qu'on ouvre en cliquant dans le bureau. Tout y vient de Claude Code, pour de vrai :
+// Les fenêtres qu'on ouvre en cliquant dans le bureau. Tout y vient de Devin CLI, pour de vrai :
 // la fiche d'un agent (sa mission, chacune de ses actions, son rapport), le plan de Max et son
 // historique, l'équipe et ses outils, la machine, les rendus et l'aperçu des sites créés.
 import { useEffect, useMemo, useState } from 'react';
 import { ROLE_TOOLS, ROLES, TOOL_INFO } from '../../shared/activity.ts';
-import type { PlanItem, Role } from '../../shared/protocol.ts';
+import type { PlanItem, Role, Settings } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { world } from '../engine/instance.ts';
 import { savePref, teamList, useOffice, type ActView, type Tod } from '../state/store.ts';
@@ -59,7 +59,7 @@ function AgentRoom({ id }: { id: string }) {
         <div>
           <span className={`pill-status ${a.status}`}>{working ? (live?.seated ? '일하는 중' : '가는 중') : a.status === 'done' ? '일을 끝냈어요' : '끝내지 못했어요'}</span>
           <p className="now">{working && a.act ? <><Icon name={ACT_ICON[a.act.kind]} size={16} />{a.act.label}</> : a.status === 'done' ? '보고서가 Max 책상에 있어요.' : working ? '자리에 앉는 중…' : ''}</p>
-          <p className="small muted">진짜 Claude Code 하위 에이전트(「{role.type || 'generaliste'}」)예요. 자기 도구가 있어요: {ROLE_TOOLS[a.role].join(', ') || 'Max와 같은 도구'}.</p>
+          <p className="small muted">진짜 Devin CLI 하위 에이전트(프로필 「{role.type || 'generaliste'}」)예요. 자기 도구가 있어요: {ROLE_TOOLS[a.role].join(', ') || 'Max와 같은 도구'}.</p>
         </div>
       </div>
       <section className="room-sec">
@@ -195,21 +195,22 @@ function ClockRoom() {
   );
 }
 
-// ── La machine (le serveur) : Claude Code, le modèle, l'abonnement ──
+/** Le modèle de l'équipe, en clair. */
+const teamBrain = (s: Settings) => (s.teamModel === 'inherit' ? 'Max와 같아요' : s.teamModel || 'Devin 서브에이전트 기본값');
+
+// ── La machine (le serveur) : Devin CLI, le modèle, les permissions ──
 function MachineRoom() {
-  const claude = useOffice((s) => s.claude);
+  const devin = useOffice((s) => s.devin);
   const settings = useOffice((s) => s.settings);
   const mission = useOffice((s) => s.mission);
-  const quota = useOffice((s) => s.quota);
   const dir = useOffice((s) => s.dir);
   const connection = useOffice((s) => s.connection);
   const rows: [string, React.ReactNode][] = [
-    ['Claude Code', claude?.found ? `${claude.version} · ${claude.path}` : connection === 'demo' ? '데모 (실제 임무 다시 보기)' : '찾을 수 없어요'],
-    ['연결', 'Claude 구독 (API 키 없음, 사용량 과금 없음)'],
-    ['Max의 두뇌', mission?.model ? `${mission.model} (설정: ${settings.chefModel || '기본값'})` : settings.chefModel || '기본값'],
-    ['팀의 두뇌', settings.teamModel === 'inherit' ? 'Max와 같아요' : settings.teamModel],
-    ['권한', settings.permission === 'auto' ? '자동: 위험한 작업은 에이전트가 손을 들어 물어봐요' : '명령마다 먼저 물어봐요'],
-    ['에너지 (5시간)', quota ? `${Math.round(quota.fiveHour * 100)}% 사용${quota.resetsAt ? `, 충전 시각 ${new Date(quota.resetsAt * 1000).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : ''}` : '아직 측정 안 됨'],
+    ['Devin CLI', devin?.found ? `${devin.version} · ${devin.path}` : connection === 'demo' ? '데모 (실제 임무 다시 보기)' : '찾을 수 없어요'],
+    ['연결', 'Devin 계정 (devin auth login) 또는 WINDSURF_API_KEY'],
+    ['Max의 두뇌', mission?.model ? `${mission.model} (설정: ${settings.chefModel || 'Devin 기본값'})` : settings.chefModel || 'Devin 기본값'],
+    ['팀의 두뇌', teamBrain(settings)],
+    ['권한', settings.permission === 'auto' ? 'Smart: 안전한 작업은 바로, 위험한 작업은 에이전트가 손을 들어 물어봐요' : 'Accept Edits: 파일 작업은 바로, 명령과 웹 요청은 먼저 물어봐요'],
     ['사무실 폴더', dir ? tilde(dir) : '—'],
     ['진행 중인 임무', mission ? tilde(mission.folder) : '없음'],
   ];
@@ -218,8 +219,8 @@ function MachineRoom() {
       <dl className="kv">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <section className="room-sec">
         <h4>어떻게 돌아가나요</h4>
-        <p className="small">Max는 진짜 Claude Code 세션이에요. 창 없이 임무 폴더에서 실행돼요. 팀원들도 진짜 Claude Code 서브에이전트예요. 각자 지시를 받고, 자기 일에 맞는 도구만 써요. 에이전트가 도구를 쓸 때마다(검색, 페이지 읽기, 파일 쓰기) Claude Code가 사무실에 알려줘요. 사무실은 바로 보여줘요. 타자 치는 로봇, 말풍선, 팀장 책상 위 보고서로요.</p>
-        <p className="small muted">제한 모드예요. 팀은 임무 폴더 밖으로 나가지 않아요. 내 설정이나 다른 에이전트도 사무실에 들어오지 않아요.</p>
+        <p className="small">Max는 진짜 Devin CLI 세션이에요. 창 없이(ACP 서버 모드) 임무 폴더에서 실행돼요. 팀원들도 진짜 Devin 서브에이전트예요. 각자 지시를 받고, 자기 일에 맞는 도구만 써요. 에이전트가 도구를 쓸 때마다(검색, 페이지 읽기, 파일 쓰기) Devin이 사무실에 알려줘요. 사무실은 바로 보여줘요. 타자 치는 로봇, 말풍선, 팀장 책상 위 보고서로요.</p>
+        <p className="small muted">팀은 임무 폴더에서 일해요. 폴더 밖에 쓰거나 위험한 명령을 실행하기 전에는 먼저 물어봐요. 다른 도구(Claude Code, Cursor 등)의 내 설정은 사무실에 들어오지 않아요.</p>
       </section>
     </Shell>
   );
@@ -246,7 +247,7 @@ function TeamRoom({ role }: { role?: Role }) {
     return [...m.entries()];
   }, [history]);
   return (
-    <Shell title="팀 전체" sub="진짜 Claude Code 에이전트들이에요. 각자 맡은 일과 도구가 있어요" wide>
+    <Shell title="팀 전체" sub="진짜 Devin CLI 에이전트들이에요. 각자 맡은 일과 도구가 있어요" wide>
       <div className="seg tabs">
         <button className={tab === 'now' ? 'on' : ''} onClick={() => setTab('now')}>이번 임무</button>
         <button className={tab === 'roles' ? 'on' : ''} onClick={() => setTab('roles')}>역할</button>
@@ -268,7 +269,7 @@ function TeamRoom({ role }: { role?: Role }) {
         <div className="roles">
           {roles.map((r) => (
             <div key={r} className={`role-card ${role === r ? 'focus' : ''}`} style={{ ['--c' as string]: ROLES[r].color }}>
-              <div className="role-head"><Avatar role={r} size={34} /><div><b>{ROLES[r].label}</b><span>{r === 'chef' ? 'Max' : `에이전트 「${ROLES[r].type}」`}, 두뇌: {r === 'chef' ? settings.chefModel || '기본값' : settings.teamModel === 'inherit' ? 'Max와 같음' : settings.teamModel}</span></div>{working(r) > 0 && <em>{working(r)}명 작업 중</em>}</div>
+              <div className="role-head"><Avatar role={r} size={34} /><div><b>{ROLES[r].label}</b><span>{r === 'chef' ? 'Max' : `에이전트 「${ROLES[r].type}」`}, 두뇌: {r === 'chef' ? settings.chefModel || 'Devin 기본값' : teamBrain(settings)}</span></div>{working(r) > 0 && <em>{working(r)}명 작업 중</em>}</div>
               <p>{ROLES[r].what}</p>
               <div className="tools">{ROLE_TOOLS[r].map((t) => <span key={t} title={TOOL_INFO[t] ?? t}>{t}<small>{TOOL_INFO[t] ?? ''}</small></span>)}</div>
             </div>
@@ -276,7 +277,7 @@ function TeamRoom({ role }: { role?: Role }) {
         </div>
       )}
       {tab === 'history' && (
-        connection !== 'live' ? <p className="muted">기록은 내 컴퓨터에 있어요. 보려면 Claude Code로 사무실을 실행하세요.</p>
+        connection !== 'live' ? <p className="muted">기록은 내 컴퓨터에 있어요. 보려면 Devin CLI로 사무실을 실행하세요.</p>
           : !history ? <p className="muted">불러오는 중…</p>
             : !missions.length ? <p className="muted">아직 기록이 없어요.</p>
               : (

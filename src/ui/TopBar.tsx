@@ -46,7 +46,6 @@ export function TopBar() {
   const stats = useOffice((s) => s.stats);
   const files = useOffice((s) => s.files.length);
   const plan = useOffice((s) => s.plan);
-  const quota = useOffice((s) => s.quota);
   const replaying = useOffice((s) => s.replaying);
   const connection = useOffice((s) => s.connection);
   const final = useOffice((s) => s.final);
@@ -111,12 +110,6 @@ export function TopBar() {
       )}
 
       <div className="tools">
-        {quota && (
-          <span className="energy" title={`5시간 구독 사용량: ${Math.round(quota.fiveHour * 100)}% 사용`}>
-            <Icon name="zap" size={14} />
-            <span className="energy-bar"><i style={{ width: `${Math.max(3, 100 - quota.fiveHour * 100)}%` }} /></span>
-          </span>
-        )}
         <div className="tool-group">
           <Tool icon="map" label="둘러보기: Max가 사무실을 소개해요 (T)" onClick={() => void startTour()} />
           <Tool icon="users" label="팀 전체: 직무, 도구, 기록" onClick={() => open({ modal: { kind: 'team' } })} />

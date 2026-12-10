@@ -1,4 +1,4 @@
-// Le monde du bureau : les robots, ce qu'ils font, où ils vont. Chaque événement venu de Claude Code
+// Le monde du bureau : les robots, ce qu'ils font, où ils vont. Chaque événement venu de Devin CLI
 // devient une petite mise en scène : un membre de l'équipe arrive par la porte, va à son bureau, tape
 // ou lit selon ce qu'il fait vraiment, se lève pour rendre son rapport au chef, puis repart.
 import type { ActKind, OfficeEvent, PlanItem, Role } from '../../shared/protocol.ts';

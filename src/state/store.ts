@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { countStats, emptyStats, ROLES } from '../../shared/activity.ts';
 import type {
-  ActKind, ClaudeInfo, ClientMsg, FileInfo, MissionInfo, MissionStats, OfficeEvent, PlanItem, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo,
+  ActKind, ClientMsg, DevinInfo, FileInfo, MissionInfo, MissionStats, OfficeEvent, PlanItem, Role, ServerMsg, Settings, TeamEntry, VersionInfo,
 } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { bus } from './bus.ts';
@@ -57,10 +57,9 @@ export type Modal =
 
 export interface OfficeState {
   connection: 'connecting' | 'live' | 'offline' | 'demo';
-  claude: ClaudeInfo | null;
+  devin: DevinInfo | null;
   dir: string;
   settings: Settings;
-  quota: Quota | null;
   missions: MissionInfo[];
   mission: MissionInfo | null;
   /** vrai pendant une rediffusion (ou la démo) */
@@ -124,10 +123,9 @@ const MAX_FEED = 160;
 
 export const useOffice = create<OfficeState>((set, get) => ({
   connection: 'connecting',
-  claude: null,
+  devin: null,
   dir: '',
-  settings: { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto' },
-  quota: null,
+  settings: { chefModel: '', teamModel: '', permission: 'auto' },
   missions: [],
   mission: null,
   replaying: false,
@@ -180,7 +178,7 @@ export const useOffice = create<OfficeState>((set, get) => ({
     const s = get();
     switch (m.t) {
       case 'hello': {
-        set({ claude: m.claude, dir: m.dir, settings: m.settings, quota: m.quota, missions: m.missions });
+        set({ devin: m.devin, dir: m.dir, settings: m.settings, missions: m.missions });
         if (s.replaying) break;
         if (m.current) {
           get().resetMission(m.current.mission);
@@ -215,9 +213,6 @@ export const useOffice = create<OfficeState>((set, get) => ({
         break;
       case 'team_history':
         set({ teamHistory: m.entries });
-        break;
-      case 'quota':
-        set({ quota: m.quota });
         break;
       case 'settings':
         set({ settings: m.settings });

@@ -1,4 +1,4 @@
-// Le pont entre le bureau et Claude Code. Il sert le bureau (dossier dist/) et ouvre une connexion
+// Le pont entre le bureau et Devin CLI. Il sert le bureau (dossier dist/) et ouvre une connexion
 // WebSocket sur /ws. Il n'écoute que sur ton ordinateur (127.0.0.1), et refuse toute page qui ne vient
 // pas du bureau lui-même : un site web ne peut pas lancer ton équipe à ta place.
 //
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES, type ClientMsg, type ImageAttachment, type ServerMsg } from '../shared/protocol.ts';
 import { Bureau } from './bureau.ts';
-import { findClaude } from './claude.ts';
+import { findDevin } from './devin.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -42,7 +42,7 @@ const TYPES: Record<string, string> = {
 // leurs scripts tournent, mais ils ne peuvent ni lire le bureau, ni se connecter au pont.
 const PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modals; frame-ancestors 'self'";
 
-const claude = await findClaude();
+const devin = await findDevin();
 // la version du bureau compilé : un onglet resté ouvert se recharge quand elle change
 const BUILD = (() => { try { return String(Math.round(statSync(path.join(DIST, 'index.html')).mtimeMs)); } catch { return 'dev'; } })();
 const clients = new Set<WebSocket>();
@@ -52,7 +52,7 @@ function broadcast(m: ServerMsg) {
   for (const c of clients) if (c.readyState === c.OPEN) c.send(s);
 }
 
-const bureau = new Bureau(claude, broadcast, process.env.BUREAU_DIR);
+const bureau = new Bureau(devin, broadcast, process.env.BUREAU_DIR);
 await bureau.init();
 
 // ── Le serveur web (le bureau compilé) ──
@@ -135,7 +135,7 @@ wss.on('connection', (ws) => {
 
 const str = (v: unknown, max = 20000) => (typeof v === 'string' ? v.slice(0, max) : '');
 
-/** Les images jointes : seulement des formats que Claude lit, et pas trop grosses. */
+/** Les images jointes : seulement des formats d'image courants, et pas trop grosses. */
 function images(v: unknown): ImageAttachment[] {
   if (!Array.isArray(v)) return [];
   if (v.length > MAX_IMAGES) throw new Error(`이미지는 한 번에 ${MAX_IMAGES}장까지 보낼 수 있어요.`);
@@ -217,7 +217,7 @@ function listen(port: number) {
     console.log('  🏢  (Virtual) Digital Forensics & eDiscovery');
     console.log(`  ➜  ${DEV ? `브리지 준비 완료 (사무실: http://localhost:${DEV_PORT})` : url}`);
     console.log(`  📁  미션 폴더: ${bureau.missionsDir}`);
-    console.log(claude ? `  ✓  Claude Code ${claude.version} (${claude.path})` : '  ✗  Claude Code를 찾을 수 없어요. 데모 모드로 실행돼요.');
+    console.log(devin ? `  ✓  Devin CLI ${devin.version} (${devin.path})` : '  ✗  Devin CLI를 찾을 수 없어요. 데모 모드로 실행돼요.');
     console.log('  ⏹  끄려면: Ctrl + C');
     console.log('');
     if (args.has('--open') && !DEV) {

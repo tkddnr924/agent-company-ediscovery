@@ -1,4 +1,4 @@
-// Le contrat entre le bureau (navigateur) et le pont (serveur Node qui pilote Claude Code).
+// Le contrat entre le bureau (navigateur) et le pont (serveur Node qui pilote Devin CLI).
 // Tout passe par une seule connexion WebSocket, en JSON. Syntaxe « effaçable » uniquement :
 // ce fichier est lu tel quel par Node (sans compilation) et par Vite.
 
@@ -38,7 +38,7 @@ export interface MissionInfo {
 
 /**
  * Ce qui se passe dans le bureau. `who` vaut « chef » ou l'identifiant d'un agent de l'équipe
- * (l'identifiant de l'appel Agent qui l'a fait venir).
+ * (l'identifiant de l'appel run_subagent qui l'a fait venir).
  */
 export type OfficeEvent =
   | { k: 'start'; text: string }
@@ -64,7 +64,7 @@ export type OfficeEvent =
 /** Un événement daté, tel qu'il est enregistré. */
 export interface Logged { at: number; ev: OfficeEvent }
 
-export interface ClaudeInfo { found: boolean; version?: string; path?: string }
+export interface DevinInfo { found: boolean; version?: string; path?: string }
 
 /** Une version enregistrée d'un fichier rendu (à chaque modification par l'équipe). */
 export interface VersionInfo { id: string; at: number; size: number; by: string }
@@ -86,20 +86,18 @@ export interface TeamEntry {
 }
 
 export interface Settings {
-  /** le cerveau du chef : '' = le modèle par défaut de Claude Code */
+  /** le cerveau du chef : '' = le modèle par défaut de Devin */
   chefModel: string;
-  /** le cerveau de l'équipe : sonnet, haiku, opus, fable ou inherit (le même que le chef) */
+  /** le cerveau de l'équipe : '' (modèle de sous-agent par défaut de Devin), un modèle, ou inherit (le même que le chef) */
   teamModel: string;
   /** auto : l'équipe décide seule et ne demande que pour les gestes risqués ; ask : elle demande avant chaque commande */
   permission: 'auto' | 'ask';
 }
 
-export interface Quota { fiveHour: number; resetsAt: number | null }
-
 /** Une image jointe à un message pour Max (base64 sans l'en-tête « data: »). */
 export interface ImageAttachment { name: string; mime: string; data: string }
 
-/** Les formats d'image que Claude sait lire, et les limites d'un envoi. */
+/** Les formats d'image acceptés, et les limites d'un envoi. */
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_IMAGES = 6;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -124,7 +122,7 @@ export type ClientMsg =
 
 // ── Serveur → navigateur ──
 export type ServerMsg =
-  | { t: 'hello'; claude: ClaudeInfo; dir: string; settings: Settings; quota: Quota | null; missions: MissionInfo[]; current: { mission: MissionInfo; log: Logged[] } | null; build?: string }
+  | { t: 'hello'; devin: DevinInfo; dir: string; settings: Settings; missions: MissionInfo[]; current: { mission: MissionInfo; log: Logged[] } | null; build?: string }
   | { t: 'mission'; mission: MissionInfo }
   | { t: 'ev'; missionId: string; at: number; ev: OfficeEvent }
   | { t: 'closed'; missionId: string }
@@ -132,7 +130,6 @@ export type ServerMsg =
   | { t: 'file_text'; missionId: string; file: string; text: string; truncated: boolean; version?: string }
   | { t: 'versions'; missionId: string; file: string; list: VersionInfo[] }
   | { t: 'team_history'; entries: TeamEntry[] }
-  | { t: 'quota'; quota: Quota }
   | { t: 'settings'; settings: Settings }
   | { t: 'rules'; text: string }
   | { t: 'toast'; kind: 'info' | 'error'; text: string };

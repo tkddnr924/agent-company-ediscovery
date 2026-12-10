@@ -125,7 +125,7 @@ export function History() {
       <div className="modal history" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head"><b>지난 임무</b><button className="close" onClick={close} aria-label="닫기"><Icon name="x" size={16} /></button></div>
         <div className="modal-body">
-          {connection !== 'live' && <p className="muted">임무를 다시 보려면 사무실을 Claude Code에 연결하세요 (npm start).</p>}
+          {connection !== 'live' && <p className="muted">임무를 다시 보려면 사무실을 Devin CLI에 연결하세요 (npm start).</p>}
           {connection === 'live' && !missions.length && <p className="muted">아직 임무가 없어요. 첫 임무는 화면 아래에서 시작해요.</p>}
           {missions.map((m) => (
             <div key={m.id} className="hist">
@@ -148,14 +148,14 @@ export function History() {
   );
 }
 
-const CHEF_MODELS: [string, string][] = [['sonnet', 'Sonnet (빠름, 추천)'], ['opus', 'Opus (가장 똑똑함)'], ['fable', 'Fable'], ['haiku', 'Haiku (번개처럼 빠름)'], ['', 'Claude Code 기본 모델']];
-const TEAM_MODELS: [string, string][] = [['sonnet', 'Sonnet (빠름, 추천)'], ['haiku', 'Haiku (빠르고 절약)'], ['opus', 'Opus (가장 똑똑함)'], ['fable', 'Fable'], ['inherit', 'Max와 같게']];
+const CHEF_MODELS: [string, string][] = [['', 'Devin 기본 모델 (추천)'], ['swe', 'SWE (빠르고 절약)'], ['sonnet', 'Sonnet'], ['opus', 'Opus (가장 똑똑함)'], ['gpt', 'GPT']];
+const TEAM_MODELS: [string, string][] = [['', 'Devin 서브에이전트 기본 모델 (추천)'], ['swe', 'SWE (빠르고 절약)'], ['sonnet', 'Sonnet'], ['opus', 'Opus (가장 똑똑함)'], ['gpt', 'GPT'], ['inherit', 'Max와 같게']];
 
 export function SettingsPanel() {
   const open = useOffice((s) => s.settingsOpen);
   const settings = useOffice((s) => s.settings);
   const send = useOffice((s) => s.send);
-  const claude = useOffice((s) => s.claude);
+  const devin = useOffice((s) => s.devin);
   const dir = useOffice((s) => s.dir);
   const cameraAuto = useOffice((s) => s.cameraAuto);
   if (!open) return null;
@@ -179,15 +179,15 @@ export function SettingsPanel() {
           </label>
           <div className="field">
             <span>권한</span>
-            <label className="radio"><input type="radio" checked={settings.permission === 'auto'} onChange={() => send({ t: 'settings', settings: { permission: 'auto' } })} /> 팀이 알아서 해요. 위험한 작업은 손을 들어 물어봐요</label>
-            <label className="radio"><input type="radio" checked={settings.permission === 'ask'} onChange={() => send({ t: 'settings', settings: { permission: 'ask' } })} /> 명령마다 먼저 물어봐요</label>
+            <label className="radio"><input type="radio" checked={settings.permission === 'auto'} onChange={() => send({ t: 'settings', settings: { permission: 'auto' } })} /> 팀이 알아서 해요(Smart). 위험한 작업은 손을 들어 물어봐요</label>
+            <label className="radio"><input type="radio" checked={settings.permission === 'ask'} onChange={() => send({ t: 'settings', settings: { permission: 'ask' } })} /> 명령과 웹 요청마다 먼저 물어봐요(Accept Edits)</label>
           </div>
           <div className="field">
             <span>연출</span>
             <label className="radio"><input type="checkbox" checked={cameraAuto} onChange={(e) => { useOffice.setState({ cameraAuto: e.target.checked }); savePref('cameraAuto', e.target.checked); }} /> 촬영 모드에서 카메라가 알아서 움직임을 따라가요</label>
           </div>
           <p className="small muted">설정은 다음 임무부터 적용돼요. 팀은 임무 폴더 안에서만 일해요. 묻지 않고 사무실 밖에서 뭔가 실행하지 않아요.</p>
-          {claude?.found && <p className="small muted">Claude Code {claude.version} · {tilde(dir)}</p>}
+          {devin?.found && <p className="small muted">Devin CLI {devin.version} · {tilde(dir)}</p>}
           <div className="keys">
             <b>단축키</b>
             <span><kbd>V</kbd> 세로 화면 (릴스)</span>

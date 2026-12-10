@@ -1,13 +1,18 @@
 # 에이전트 사무실 (eDiscovery)
 
-원하는 일을 말하면 진짜 Claude Code 에이전트 팀이 픽셀 아트 사무실에서 일하는 모습을 보여 주는 내부용 도구예요.
+원하는 일을 말하면 진짜 Devin CLI 에이전트 팀이 픽셀 아트 사무실에서 일하는 모습을 보여 주는 내부용 도구예요.
 eDiscovery(법적 보존, 수집, 검색, 내보내기) 업무에 맞춘 부서로 구성돼 있어요.
 
 [Le Bureau des agents](https://github.com/devlikemasta/bureau-des-agents)(MIT)를 바탕으로 한국어화, eDiscovery 부서, 새 UI를 적용했어요.
 
 ## 설치와 실행
 
-필요한 것: [Node.js](https://nodejs.org) 22.18 이상, 로그인된 [Claude Code](https://claude.com/claude-code).
+필요한 것: [Node.js](https://nodejs.org) 22.18 이상, 로그인된 [Devin CLI](https://docs.devin.ai/cli).
+
+```bash
+curl -fsSL https://cli.devin.ai/install.sh | bash
+devin auth login
+```
 
 ```bash
 git clone https://github.com/tkddnr924/agent-company-ediscovery.git
@@ -18,7 +23,15 @@ npm start
 
 브라우저에서 http://localhost:4848 이 열려요. 끄려면 터미널에서 `Ctrl + C`.
 
-미션이 "Failed to authenticate"로 멈추면 Claude Code 로그인이 풀린 거예요. 터미널에서 `claude` → `/login`.
+미션이 로그인 오류로 멈추면 Devin 로그인이 풀린 거예요. 터미널에서 `devin auth login`(상태 확인: `devin auth status`).
+
+## Devin CLI 연동
+
+- 서버가 미션마다 `devin acp`(Agent Client Protocol, JSON-RPC)를 띄우고 미션 폴더에서 세션을 열어요. 다시 말을 걸면 같은 세션을 이어 가요.
+- 부서는 Devin 커스텀 서브에이전트예요. 서버가 미션 폴더의 `.devin/agents/<부서>.md`에 지시문, 허용 도구, 모델을 써요.
+- `.devin/config.json`(미션 폴더)은 `webfetch`와 스킬 폴더 읽기를 허용하고, 다른 도구(Claude Code, Cursor 등)의 설정은 가져오지 않아요.
+- 권한 설정: "팀이 알아서" = Devin `smart` 모드, "먼저 물어봐요" = `accept-edits` 모드. 권한 요청은 사무실 말풍선으로 와요.
+- Devin 바이너리 위치를 바꾸려면 `DEVIN_BIN` 환경 변수를 써요.
 
 ## 부서
 
@@ -53,7 +66,7 @@ npm start
 `.claude/skills/`에 스킬이 들어 있어요(버전: `skills-lock.json`).
 
 - **글쓰기**: `i-have-adhd`, `ponytail`, `humanizer`. 서버가 시작할 때 읽어서 Max와 문서 작업 부서의 지시문에 붙여요.
-- **디자인**: `impeccable`, `frontend-design`, `emil-design-eng`, `ui-ux-pro-max`, `unslop`. 이 저장소에서 Claude Code로 UI를 고칠 때 써요.
+- **디자인**: `impeccable`, `frontend-design`, `emil-design-eng`, `ui-ux-pro-max`, `unslop`. 이 저장소의 UI를 고칠 때 써요.
 
 스킬을 바꾼 뒤에는 사무실을 다시 시작하세요.
 
@@ -62,7 +75,7 @@ npm start
 - 오른쪽 패널의 **사무실 규칙**에 회사와 업무 맥락을 적어 두면 Max가 미션마다 먼저 읽어요. 실제 개인정보나 고객 정보는 적지 마세요.
 - 로봇, 칠판, 프린터(결과물), 서가(지난 미션) 등을 클릭하면 상세 창이 열려요.
 - 단축키: `H` 지난 미션, `T` 둘러보기, `F` 촬영 모드, `V` 세로 화면, `N` 낮/저녁/밤, `M` 소리, `Esc` 닫기.
-- 미션은 내 Claude 구독으로 돌아가요.
+- 미션은 내 Devin 계정(또는 `WINDSURF_API_KEY`)으로 돌아가요. 서브에이전트도 각자 사용량이 들어요.
 
 ## 개발
 

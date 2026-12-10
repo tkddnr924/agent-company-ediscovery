@@ -1,4 +1,4 @@
-// La connexion au pont (le serveur local qui pilote Claude Code). Sans pont (site public, téléphone),
+// La connexion au pont (le serveur local qui pilote Devin CLI). Sans pont (site public, téléphone),
 // le bureau passe en démo : il rejoue une vraie mission enregistrée.
 import type { ClientMsg, Logged, MissionInfo, ServerMsg } from '../../shared/protocol.ts';
 import { useOffice } from '../state/store.ts';
@@ -12,7 +12,7 @@ let build = '';
 
 export function sendToBridge(m: ClientMsg) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
-  else useOffice.getState().toast('error', '사무실이 Claude Code에 연결되지 않았어요. 사무실 폴더에서 « npm start »를 실행해 주세요.');
+  else useOffice.getState().toast('error', '사무실이 Devin CLI에 연결되지 않았어요. 사무실 폴더에서 « npm start »를 실행해 주세요.');
 }
 
 export function connect() {

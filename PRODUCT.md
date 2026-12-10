@@ -10,10 +10,10 @@ web
 One person, the owner, working alone on eDiscovery: legal holds, collection, search and export across Microsoft 365 (Purview), Slack and Google Workspace. They hand a task to an AI team in plain Korean and watch it work live, then take the deliverables (procedures, checklists, KQL queries, scripts, reviews) into their real admin consoles.
 
 ## Product Purpose
-A local web app that turns Claude Code into a visible team. Max, the project manager, reads the request, writes a plan, and calls specialist sub-agents. Each agent walks to its desk in a pixel-art office and its speech bubble shows the tool call it is really making. Success: the owner gets correct, defensible eDiscovery deliverables and can see at every moment who is doing what.
+A local web app that turns Devin CLI into a visible team. Max, the project manager, reads the request, writes a plan, and calls specialist sub-agents. Each agent walks to its desk in a pixel-art office and its speech bubble shows the tool call it is really making. Success: the owner gets correct, defensible eDiscovery deliverables and can see at every moment who is doing what.
 
 ## Positioning
-Every robot is a real Claude Code sub-agent with only the tools of its trade, running on the owner's own machine and subscription. The office is a live readout of real tool calls, not an animation.
+Every robot is a real Devin CLI sub-agent with only the tools of its trade, running on the owner's own machine and Devin account. The office is a live readout of real tool calls, not an animation.
 
 ## Operating Context
 - Runs on `127.0.0.1:4848`, opened in a desktop browser next to the owner's admin consoles. Desktop first; a vertical 9:16 mode exists for filming.

@@ -19,7 +19,7 @@ function furnitureLabel(id: string, kind: string, role?: Role): string {
     case 'chair': return `${ROLES[role ?? 'renfort'].label} 구역의 자리`;
     case 'chefDesk': return 'Max의 책상: 팀의 보고서';
     case 'chefChair': return 'Max의 의자';
-    case 'rack': return '서버: Claude Code와 내 구독';
+    case 'rack': return '서버: Devin CLI';
     case 'printer': return '프린터: 미션 결과물';
     case 'cooler': return '정수기';
     case 'easel': return '디자인 스튜디오의 이젤';

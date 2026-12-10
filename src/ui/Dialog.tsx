@@ -61,7 +61,7 @@ function Portrait({ happy }: { happy: boolean }) {
 
 export function Dialog() {
   const connection = useOffice((s) => s.connection);
-  const claude = useOffice((s) => s.claude);
+  const devin = useOffice((s) => s.devin);
   const mission = useOffice((s) => s.mission);
   const busy = useOffice((s) => s.busySince !== null);
   const replaying = useOffice((s) => s.replaying);
@@ -71,8 +71,8 @@ export function Dialog() {
 
   let text: string;
   if (tour) text = tour.text;
-  else if (connection === 'offline') text = 'Claude Code에 연결되지 않았어요. 사무실 폴더에서 « npm start »를 실행해 주세요. 그럼 바로 일을 시작할게요.';
-  else if (claude && !claude.found) text = '이 컴퓨터에서 Claude Code를 찾을 수 없어요. 먼저 설치하고(claude.com/claude-code) 로그인한 다음, 사무실을 다시 실행해 주세요.';
+  else if (connection === 'offline') text = 'Devin CLI에 연결되지 않았어요. 사무실 폴더에서 « npm start »를 실행해 주세요. 그럼 바로 일을 시작할게요.';
+  else if (devin && !devin.found) text = '이 컴퓨터에서 Devin CLI를 찾을 수 없어요. 먼저 설치하고(cli.devin.ai) « devin auth login »으로 로그인한 다음, 사무실을 다시 실행해 주세요.';
   else if (!mission) text = '안녕하세요! 저는 이 사무실의 팀장 Max예요. 필요한 걸 말해 주세요. 제가 팀을 꾸려서, 눈앞에서 바로 일할게요.';
   else if (chef.typing) text = stripMd(chef.typing);
   else if (final && !busy) text = stripMd(final.text) || (final.ok ? '다 됐어요!' : '미션을 멈췄어요.');
@@ -135,7 +135,7 @@ function Composer() {
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
-  /** Joindre des images (bouton, coller, glisser-déposer) : formats lus par Claude, 5 Mo et 6 images au plus. */
+  /** Joindre des images (bouton, coller, glisser-déposer) : PNG, JPG, GIF, WEBP, 5 Mo et 6 images au plus. */
   const addImages = async (files: File[]) => {
     const { toast } = useOffice.getState();
     const picked = files.filter((f) => f.type.startsWith('image/'));
@@ -202,7 +202,7 @@ function Composer() {
           ref={area}
           value={text}
           rows={2}
-          placeholder={demo ? '데모 버전이에요. 진짜 버전은 내 컴퓨터에서 Claude Code로 돌아가요.' : replaying ? '다시 보는 중…' : placeholder}
+          placeholder={demo ? '데모 버전이에요. 진짜 버전은 내 컴퓨터에서 Devin CLI로 돌아가요.' : replaying ? '다시 보는 중…' : placeholder}
           disabled={replaying}
           onChange={(e) => setText(e.target.value)}
           onPaste={(e) => {
