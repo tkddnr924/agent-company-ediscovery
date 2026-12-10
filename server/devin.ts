@@ -6,7 +6,7 @@
 //   - quand il a besoin d'une permission, il la demande (session/request_permission) et attend la réponse.
 // Il tourne avec le compte connecté à Devin (devin auth login) ou la clé WINDSURF_API_KEY.
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { accessSync, constants } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -17,23 +17,31 @@ export interface DevinBinary { path: string; version: string }
 
 function run(file: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(file, args, { timeout: 15000 }, (err, stdout) => (err ? reject(err) : resolve(stdout)));
+    execFile(file, args, { timeout: 30000 }, (err, stdout, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve(stdout || stderr)));
   });
 }
 
-/** Trouve l'exécutable `devin` (sans passer par les alias du terminal). */
+/**
+ * Trouve l'exécutable `devin` (sans passer par les alias du terminal). Celui qu'installe Devin Desktop
+ * (« Install Devin CLI ») est dans ~/.local/bin. Un exécutable trouvé compte même si `--version`
+ * échoue (premier lancement, mise à jour en cours) : on l'utilise, et on affiche pourquoi.
+ */
 export async function findDevin(): Promise<DevinBinary | null> {
   const home = os.homedir();
   const fromPath = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, 'devin'));
-  const candidates = [process.env.DEVIN_BIN, ...fromPath, path.join(home, '.local/bin/devin'), path.join(home, '.devin/bin/devin'), '/opt/homebrew/bin/devin', '/usr/local/bin/devin'];
+  const candidates = [process.env.DEVIN_BIN, path.join(home, '.local/bin/devin'), ...fromPath, path.join(home, '.devin/bin/devin'), '/opt/homebrew/bin/devin', '/usr/local/bin/devin'];
+  let fallback: DevinBinary | null = null;
   for (const c of new Set(candidates.filter((x): x is string => !!x))) {
-    if (!existsSync(c)) continue;
+    try { accessSync(c, constants.X_OK); } catch { continue; }
     try {
       const out = (await run(c, ['--version'])).trim().split('\n')[0] ?? '';
-      return { path: c, version: out.replace(/^devin(\s+cli)?\s*/i, '') || out };
-    } catch { /* on essaie le suivant */ }
+      return { path: c, version: out.replace(/^devin(\s+cli)?\s*/i, '') || out || '?' };
+    } catch (e) {
+      console.warn(`  ⚠  ${c} --version 실패: ${e instanceof Error ? e.message.slice(0, 300) : e}`);
+      fallback ??= { path: c, version: '버전 확인 실패' };
+    }
   }
-  return null;
+  return fallback;
 }
 
 export interface ProcessOptions {

@@ -72,7 +72,7 @@ export function Dialog() {
   let text: string;
   if (tour) text = tour.text;
   else if (connection === 'offline') text = 'Devin CLI에 연결되지 않았어요. 사무실 폴더에서 « npm start »를 실행해 주세요. 그럼 바로 일을 시작할게요.';
-  else if (devin && !devin.found) text = '이 컴퓨터에서 Devin CLI를 찾을 수 없어요. 먼저 설치하고(cli.devin.ai) « devin auth login »으로 로그인한 다음, 사무실을 다시 실행해 주세요.';
+  else if (devin && !devin.found) text = '이 컴퓨터에서 Devin CLI를 찾을 수 없어요. Devin Desktop에서 Cmd+Shift+P → « Install Devin CLI »를 실행하고, 터미널에서 « devin auth login »으로 로그인한 다음 사무실을 다시 실행해 주세요.';
   else if (!mission) text = '안녕하세요! 저는 이 사무실의 팀장 Max예요. 필요한 걸 말해 주세요. 제가 팀을 꾸려서, 눈앞에서 바로 일할게요.';
   else if (chef.typing) text = stripMd(chef.typing);
   else if (final && !busy) text = stripMd(final.text) || (final.ok ? '다 됐어요!' : '미션을 멈췄어요.');

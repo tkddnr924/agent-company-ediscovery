@@ -1,14 +1,18 @@
 // Avant de lancer le bureau : la bonne version de Node, et Devin CLI installé.
-import { execFileSync } from 'node:child_process';
+// Le vrai contrôle (avec la version) est fait par le serveur (server/devin.ts) ; ici on prévient seulement.
+import { accessSync, constants } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 const [maj, min] = process.versions.node.split('.').map(Number);
 if (maj < 22 || (maj === 22 && min < 18)) {
   console.error(`\n  Node.js 22.18 이상이 필요해요 (지금 버전: ${process.versions.node}).`);
   console.error('  https://nodejs.org 에서 최신 버전을 설치한 다음 « npm start »를 다시 실행해 주세요.\n');
   process.exit(1);
 }
-try {
-  execFileSync('devin', ['--version'], { stdio: 'ignore', timeout: 15000 });
-} catch {
+const candidates = [process.env.DEVIN_BIN, path.join(os.homedir(), '.local/bin/devin'), ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean).map((d) => path.join(d, 'devin'))];
+const found = candidates.some((c) => { if (!c) return false; try { accessSync(c, constants.X_OK); return true; } catch { return false; } });
+if (!found) {
   console.warn('\n  ⚠  Devin CLI를 찾을 수 없어요. 사무실은 데모로 열려요.');
-  console.warn('  설치(curl -fsSL https://cli.devin.ai/install.sh | bash)하고 « devin auth login »으로 로그인한 다음 « npm start »를 다시 실행해 주세요.\n');
+  console.warn('  Devin Desktop에서 Cmd+Shift+P → « Install Devin CLI »를 실행하고, 터미널에서 « devin auth login »으로 로그인한 다음 « npm start »를 다시 실행해 주세요.');
+  console.warn('  다른 위치에 있으면 DEVIN_BIN=/경로/devin npm start 로 알려 주세요.\n');
 }

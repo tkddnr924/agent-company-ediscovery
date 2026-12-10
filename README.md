@@ -9,10 +9,14 @@ eDiscovery(법적 보존, 수집, 검색, 내보내기) 업무에 맞춘 부서�
 
 필요한 것: [Node.js](https://nodejs.org) 22.18 이상, 로그인된 [Devin CLI](https://docs.devin.ai/cli).
 
+Devin CLI는 Devin Desktop에 들어 있어요. Devin Desktop에서 `Cmd+Shift+P` → **Install Devin CLI**를 실행하면
+`~/.local/bin/devin`이 생겨요(사무실은 이 위치를 자동으로 찾아요). 그다음 터미널에서 한 번 로그인해요.
+
 ```bash
-curl -fsSL https://cli.devin.ai/install.sh | bash
-devin auth login
+~/.local/bin/devin auth login   # 회사 계정이면 "Log in with Windsurf for Enterprise"
 ```
+
+다른 위치에 있으면 `DEVIN_BIN=/경로/devin npm start`로 알려 주세요.
 
 ```bash
 git clone https://github.com/tkddnr924/agent-company-ediscovery.git
