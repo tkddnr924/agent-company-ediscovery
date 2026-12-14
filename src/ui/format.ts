@@ -17,7 +17,7 @@ export const fmtSize = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `
 export const fmtDate = (t: number) => new Date(t).toLocaleString('ko-KR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Les fichiers qu'on peut lire directement dans le bureau. */
-export const readable = (ext: string) => ['md', 'txt', 'csv', 'json', 'markdown'].includes(ext);
+export const readable = (ext: string) => ['md', 'txt', 'csv', 'json', 'markdown', 'log', 'eml', 'xml'].includes(ext);
 
 /** Un chemin affichable à l'écran : le dossier personnel devient « ~ » (pas de nom d'utilisateur dans une vidéo). */
 export const tilde = (p: string) => p.replace(/^\/(?:Users|home)\/[^/]+/, '~');

@@ -43,6 +43,7 @@ export function Panel() {
           <PlanSection />
           <TeamSection />
           <FilesSection />
+          <AttachSection />
           <FeedSection />
         </>
       ) : <Welcome />}
@@ -172,6 +173,26 @@ function FilesSection() {
         {mission && !replaying && <button className="link-btn" onClick={() => send({ t: 'open', missionId: mission.id })}><Icon name="folder" size={13} />폴더</button>}
       </h3>
       {files ? <FileList /> : <p className="small muted">팀이 만든 파일이 여기에 들어와요. 미션 폴더에도 저장돼요.</p>}
+    </section>
+  );
+}
+
+/** Ce que tu as joint (archives décompressées comprises), rangé dans « 첨부/ » de la mission. */
+function AttachSection() {
+  const mission = useOffice((s) => s.mission);
+  const send = useOffice((s) => s.send);
+  const replaying = useOffice((s) => s.replaying);
+  const list = mission?.attachments;
+  if (!mission || !list?.length) return null;
+  const total = mission.attached ?? list.length;
+  return (
+    <section className="card">
+      <h3>
+        첨부 <span className="count">{total}개</span>
+        {!replaying && <button className="link-btn" onClick={() => send({ t: 'open', missionId: mission.id, file: '첨부' })}><Icon name="folder" size={13} />폴더</button>}
+      </h3>
+      <div className="attach-list"><FileActions files={list} missionId={mission.id} disabled={replaying} send={send} /></div>
+      {total > list.length && <p className="small muted">처음 {list.length}개만 보여요. 나머지는 폴더에서 볼 수 있어요.</p>}
     </section>
   );
 }

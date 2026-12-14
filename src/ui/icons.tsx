@@ -24,6 +24,7 @@ const PATHS = {
   globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
   bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
   file: FILE,
+  archive: '<path d="M10 12v-1"/><path d="M10 18v-2"/><path d="M10 7V6"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v16a2 2 0 0 0 .274 1.01"/><circle cx="10" cy="20" r="2"/>',
   fileText: `${FILE}<path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>`,
   fileCode: `${FILE}<path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/>`,
   table: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>',
@@ -85,4 +86,6 @@ export const fileIcon = (ext: string): IconName =>
     : ext === 'md' || ext === 'txt' || ext === 'docx' || ext === 'pdf' ? 'fileText'
       : ext === 'csv' || ext === 'xlsx' ? 'table'
         : ['png', 'jpg', 'jpeg', 'svg', 'gif', 'webp'].includes(ext) ? 'image'
-          : ['js', 'ts', 'py', 'ps1', 'json', 'css', 'sh'].includes(ext) ? 'fileCode' : 'file';
+          : ['js', 'ts', 'py', 'ps1', 'json', 'css', 'sh'].includes(ext) ? 'fileCode'
+            : ['zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'xz'].includes(ext) ? 'archive'
+              : ext === 'eml' || ext === 'msg' ? 'message' : 'file';

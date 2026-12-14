@@ -10,7 +10,8 @@ import { appendFile, copyFile, mkdir, readdir, readFile, rename, stat, unlink, w
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { countStats, emptyStats } from '../shared/activity.ts';
-import type { DevinInfo, FileInfo, ImageAttachment, Logged, MissionInfo, OfficeEvent, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
+import { MAX_ATTACHED_LIST, type DevinInfo, type FileInfo, type Logged, type MissionInfo, type OfficeEvent, type Role, type ServerMsg, type Settings, type TeamEntry, type VersionInfo } from '../shared/protocol.ts';
+import { cleanName, Uploads } from './attach.ts';
 import { DevinProcess, Normalizer, type DevinBinary, type TurnResult } from './devin.ts';
 import { chefPrompt, writeTeamFiles } from './team.ts';
 
@@ -97,8 +98,6 @@ function titleOf(prompt: string) {
   return t ? t[0].toUpperCase() + t.slice(1) : '미션';
 }
 
-const cleanName = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
-
 /** Le contenu du règlement, sans les commentaires d'exemple. */
 function readRules(dir: string) {
   try {
@@ -115,6 +114,8 @@ export class Bureau {
   private state: State = { missions: [], settings: { ...DEFAULT_SETTINGS } };
   private saveTimer: NodeJS.Timeout | null = null;
   current: Current | null = null;
+  /** les fichiers joints, en attente du message qui les emporte */
+  readonly uploads: Uploads;
 
   private devin: DevinBinary | null;
   private broadcast: (m: ServerMsg) => void;
@@ -127,12 +128,14 @@ export class Bureau {
     this.stateFile = path.join(this.dir, '.bureau', 'state.json');
     this.recDir = path.join(this.dir, '.bureau', 'missions');
     this.verDir = path.join(this.dir, '.bureau', 'versions');
+    this.uploads = new Uploads(path.join(this.dir, '.bureau', 'uploads'));
   }
 
   async init() {
     const fresh = !existsSync(this.dir);
     await mkdir(this.recDir, { recursive: true });
     await mkdir(this.missionsDir, { recursive: true });
+    await this.uploads.init();
     if (fresh) await writeFile(path.join(this.dir, 'LISEZ-MOI.md'), README);
     if (!existsSync(path.join(this.dir, RULES_FILE))) await writeFile(path.join(this.dir, RULES_FILE), RULES_TEMPLATE);
     if (existsSync(this.stateFile)) {
@@ -172,8 +175,8 @@ export class Bureau {
   private mission(id: string) { return this.state.missions.find((m) => m.id === id) ?? null; }
 
   // ── Une nouvelle mission ──
-  async start(prompt: string, images: ImageAttachment[] = []) {
-    const text = prompt.trim() || (images.length ? '첨부한 이미지를 봐 주세요.' : '');
+  async start(prompt: string, attachments: string[] = []) {
+    const text = prompt.trim() || (attachments.length ? '첨부한 파일을 봐 주세요.' : '');
     if (!text) throw new Error('Max에게 원하는 걸 말해 주세요.');
     if (!this.devin) throw new Error('이 컴퓨터에 Devin CLI가 설치되어 있지 않아요.');
     if (this.current?.mission.status === 'working') throw new Error('팀이 이미 미션을 하고 있어요. 끝날 때까지 기다리거나, 멈춰 주세요.');
@@ -200,45 +203,41 @@ export class Bureau {
     this.current = cur;
     this.watch(cur);
     this.broadcast({ t: 'mission', mission });
-    this.say(text, images);
+    await this.say(text, attachments);
   }
 
-  /** Parler à Max : la mission, puis les retouches. S'il s'était endormi, il reprend sa séance. */
-  say(text: string, images: ImageAttachment[] = []) {
+  /**
+   * Parler à Max : la mission, puis les retouches. S'il s'était endormi, il reprend sa séance.
+   * Les fichiers joints passent dans « 첨부/ » de la mission (hors des rendus) ; Max reçoit leur liste.
+   */
+  async say(text: string, attachments: string[] = []) {
     const cur = this.current;
     if (!cur) throw new Error('먼저 미션을 시작해 주세요.');
-    const clean = text.trim() || (images.length ? '첨부한 이미지를 봐 주세요.' : '');
+    const clean = text.trim() || (attachments.length ? '첨부한 파일을 봐 주세요.' : '');
     if (!clean) return;
     if (!this.devin) throw new Error('이 컴퓨터에 Devin CLI가 설치되어 있지 않아요.');
+    const m = cur.mission;
+    const att = attachments.length ? await this.uploads.take(attachments, m.folder, MAX_ATTACHED_LIST - (m.attachments?.length ?? 0)) : null;
+    if (this.current !== cur) return;
+    if (att?.count) {
+      m.attachments = [...(m.attachments ?? []), ...att.files];
+      m.attached = (m.attached ?? 0) + att.total;
+      this.broadcast({ t: 'mission', mission: m });
+      this.save();
+    }
     let l = cur.live;
     if (!l || !l.proc.alive) l = this.spawn(cur);
     if (cur.idleTimer) { clearTimeout(cur.idleTimer); cur.idleTimer = null; }
-    const message = images.length ? `${clean}\n\n${this.saveImages(cur, images)}` : clean;
     cur.stopAsked = false;
-    if (cur.mission.status !== 'working') {
-      cur.mission.status = 'working';
-      cur.mission.endedAt = undefined;
+    if (m.status !== 'working') {
+      m.status = 'working';
+      m.endedAt = undefined;
       cur.busySince = Date.now();
-      this.broadcast({ t: 'mission', mission: cur.mission });
+      this.broadcast({ t: 'mission', mission: m });
     }
-    this.record(cur, { k: 'start', text: images.length ? `${clean} (이미지 ${images.length}장 첨부)` : clean });
+    this.record(cur, { k: 'start', text: att?.count ? `${clean} (첨부 ${att.count}개)` : clean });
     l.norm.turnStarted();
-    l.proc.send(message, images);
-  }
-
-  /** Les images jointes vont dans « 첨부/ » du dossier de la mission : l'équipe peut les rouvrir avec read. */
-  private saveImages(cur: Current, images: ImageAttachment[]): string {
-    const dir = path.join(cur.mission.folder, '첨부');
-    mkdirSync(dir, { recursive: true });
-    const stamp = Date.now().toString(36);
-    const names = images.map((img, i) => {
-      const ext = img.mime.split('/')[1].replace('jpeg', 'jpg');
-      const base = cleanName(img.name.replace(/\.[^.]+$/, '')).slice(0, 40) || 'image';
-      const name = `첨부/${stamp}-${i + 1}-${base}.${ext}`;
-      writeFileSync(path.join(cur.mission.folder, name), Buffer.from(img.data, 'base64'));
-      return name;
-    });
-    return `[첨부 이미지 ${images.length}장: ${names.join(', ')}]\n이미지는 이 메시지에 들어 있어요. 하위 에이전트가 봐야 하면 이 파일 이름을 알려 주고 read 도구로 열라고 지시해.`;
+    l.proc.send(att?.count ? `${clean}\n\n${att.note}` : clean, att?.images ?? []);
   }
 
   private spawn(cur: Current): Live {
@@ -354,7 +353,9 @@ export class Bureau {
       cur.watcher = watch(folder, { recursive: true }, (_type, name) => {
         if (!name) return;
         const rel = String(name);
-        if (rel.split(path.sep).some((p) => p.startsWith('.') || p === 'node_modules')) return;
+        const parts = rel.split(path.sep);
+        // « 첨부/ » = ce que tu as joint : ce ne sont pas des rendus de l'équipe
+        if (parts[0] === '첨부' || parts.some((p) => p.startsWith('.') || p === 'node_modules')) return;
         const prev = cur.fileTimers.get(rel);
         if (prev) clearTimeout(prev);
         cur.fileTimers.set(rel, setTimeout(() => { cur.fileTimers.delete(rel); void this.fileChanged(cur, rel); }, 350));

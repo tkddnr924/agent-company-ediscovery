@@ -11,9 +11,12 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { cut, describeTool, NAMES, permissionText, roleOfType, ROLES, type ToolCall } from '../shared/activity.ts';
-import type { ImageAttachment, OfficeEvent, PlanItem, Role } from '../shared/protocol.ts';
+import type { OfficeEvent, PlanItem, Role } from '../shared/protocol.ts';
 
 export interface DevinBinary { path: string; version: string }
+
+/** Une image donnée à Max dans le message même (base64 sans l'en-tête « data: »). */
+export interface ImageAttachment { name: string; mime: string; data: string }
 
 function run(file: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {

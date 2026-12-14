@@ -249,8 +249,30 @@ button:disabled { cursor: default; opacity: 0.45; }
 .attachments { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .attachment { position: relative; margin: 0; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line2); }
 .attachment img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.attachment button { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 6px; border: 0; background: rgba(14, 16, 20, 0.85); color: var(--ink); display: grid; place-items: center; }
-.attachment button:hover { background: var(--danger); }
+.attachment > button { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 6px; border: 0; background: rgba(14, 16, 20, 0.85); color: var(--ink); display: grid; place-items: center; }
+.attachment > button:hover { background: var(--danger); }
+.attachment.loading { opacity: 0.55; }
+.attachment.chip { width: auto; max-width: 260px; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 30px 0 8px; }
+.attachment.chip .file-icon { width: 30px; height: 30px; background: var(--surface); }
+.attachment.chip > button { top: 50%; transform: translateY(-50%); background: transparent; color: var(--muted); }
+.attachment.chip > button:hover { color: var(--ink); }
+.chip-id { display: grid; min-width: 0; line-height: 1.3; }
+.chip-id b { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-id span { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.attachment.failed { box-shadow: inset 0 0 0 1px var(--danger); }
+.attachment.failed .chip-id span { color: var(--danger); }
+.attachment.chip.locked { height: auto; max-width: 320px; flex-wrap: wrap; padding: 8px 30px 8px 8px; box-shadow: inset 0 0 0 1px var(--warning); }
+.attachment.chip.locked > button { top: 22px; }
+.attachment.locked .chip-id { flex: 1; }
+.attachment.locked .chip-id span { color: var(--warning); white-space: normal; }
+.unlock { display: flex; gap: 6px; flex-basis: 100%; }
+.unlock input {
+  flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line2);
+  background: var(--surface); color: var(--ink); font: 400 12.5px var(--font); outline: none;
+}
+.unlock input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.drop-hint { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12.5px; color: var(--accent); }
+.attach-list { max-height: 280px; overflow-y: auto; }
 
 /* la demande de permission, par-dessus le bureau */
 .askbar {

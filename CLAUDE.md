@@ -21,6 +21,9 @@ Node 22.18 이상이 서버 TypeScript를 바로 실행해요(타입 제거). `s
 - **`server/team.ts`**: 부서(하위 에이전트) 정의, 각 부서의 지시문, Max(프로젝트 매니저)의 지시문과 일하는 순서.
   `writeTeamFiles()`가 미션 폴더에 `.devin/agents/<type>.md`(부서 프로필)와 `.devin/config.json`(권한, 설정 가져오기 끔)을 써요.
   부서 지시문과 순서를 바꾸려면 여기를 고쳐요.
+- **`server/attach.ts`**: 첨부 파일. 브라우저가 `POST /upload?name=`으로 먼저 올리면 `.bureau/uploads/<id>/`에 두고, 압축 파일(zip, 7z, rar, tar)은 바로 풀어요. 암호가 걸리면 칩에 암호 칸이 뜨고 `POST /upload/unlock?id=`로 다시 풀어요(암호는 저장 안 함).
+  ZIP은 Node로 직접 읽고(CP949 이름, CRC 확인), 나머지는 7-Zip → bsdtar/tar → unzip 순서로 써요. 메시지를 보내면 미션 폴더 `첨부/`로 옮기고 Max에게 목록을 줘요.
+  `첨부/`는 결과물 감시에서 빠지고, 패널의 "첨부" 섹션에 보여요.
 - **`shared/activity.ts`**: 부서 이름, 색, 하위 에이전트 타입, Devin 도구 목록(`ROLE_TOOLS`), 로봇 이름, 도구 호출 → 말풍선(`describeTool`).
 - **`shared/protocol.ts`**: 서버와 브라우저 사이 메시지, `Role` 타입.
 - **`src/engine/`**: 픽셀 아트 사무실(캔버스 352 × 256). 부서 구역과 책상은 `layout.ts`, 간판은 `room.ts`/`hits.ts`,

@@ -12,7 +12,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES, type ClientMsg, type ImageAttachment, type ServerMsg } from '../shared/protocol.ts';
+import { MAX_ATTACHMENTS, type ClientMsg, type ServerMsg } from '../shared/protocol.ts';
 import { Bureau } from './bureau.ts';
 import { findDevin } from './devin.ts';
 
@@ -46,6 +46,8 @@ const devin = await findDevin();
 // la version du bureau compilé : un onglet resté ouvert se recharge quand elle change
 const BUILD = (() => { try { return String(Math.round(statSync(path.join(DIST, 'index.html')).mtimeMs)); } catch { return 'dev'; } })();
 const clients = new Set<WebSocket>();
+// Seul le bureau lui-même peut se connecter ou envoyer un fichier (et, en développement, la page servie par Vite).
+const allowedOrigins = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`, ...(DEV ? [`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`] : [])]);
 
 function broadcast(m: ServerMsg) {
   const s = JSON.stringify(m);
@@ -59,6 +61,7 @@ await bureau.init();
 const server = http.createServer(async (req, res) => {
   const url0 = new URL(req.url ?? '/', 'http://x');
   if (url0.pathname.startsWith('/apercu/')) { await preview(url0, res); return; }
+  if (url0.pathname === '/upload' || url0.pathname === '/upload/unlock') { await upload(req, url0, res); return; }
   if (DEV) { res.writeHead(404).end(`개발 모드예요. 사무실은 여기 있어요: http://localhost:${DEV_PORT}`); return; }
   try {
     const url = url0;
@@ -102,10 +105,38 @@ async function preview(url: URL, res: http.ServerResponse) {
   }
 }
 
+/** POST /upload?name=… : un fichier joint (le corps brut), mis de côté jusqu'à l'envoi du message. */
+async function upload(req: http.IncomingMessage, url: URL, res: http.ServerResponse) {
+  const json = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  // une page d'un autre site ne peut pas déposer de fichiers dans le bureau
+  if (!allowedOrigins.has(req.headers.origin ?? '')) { res.writeHead(403, json).end('{}'); return; }
+  // retiré de la zone de saisie avant l'envoi
+  if (req.method === 'DELETE') { await bureau.uploads.drop(url.searchParams.get('id') ?? ''); res.writeHead(204).end(); return; }
+  if (req.method !== 'POST') { res.writeHead(405, json).end('{}'); return; }
+  try {
+    const up = url.pathname === '/upload/unlock'
+      ? await bureau.uploads.unlock(url.searchParams.get('id') ?? '', await smallBody(req))
+      : await bureau.uploads.receive(req, url.searchParams.get('name') ?? '');
+    res.writeHead(200, json).end(JSON.stringify(up));
+  } catch (e) {
+    res.writeHead(400, json).end(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
+  }
+}
+
+/** Un petit corps de requête en texte (le mot de passe d'une archive). */
+async function smallBody(req: http.IncomingMessage) {
+  const parts: Buffer[] = [];
+  let n = 0;
+  for await (const c of req as AsyncIterable<Buffer>) {
+    n += c.length;
+    if (n > 1024) throw new Error('암호가 너무 길어요.');
+    parts.push(c);
+  }
+  return Buffer.concat(parts).toString('utf8');
+}
+
 // ── La connexion avec le bureau ──
-// Seul le bureau lui-même peut se connecter (et, en développement, la page servie par Vite).
-const allowedOrigins = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`, ...(DEV ? [`http://localhost:${DEV_PORT}`, `http://127.0.0.1:${DEV_PORT}`] : [])]);
-const wss = new WebSocketServer({ noServer: true, maxPayload: 48_000_000 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 4_000_000 });
 
 server.on('upgrade', (req, socket, head) => {
   const origin = req.headers.origin ?? '';
@@ -135,24 +166,20 @@ wss.on('connection', (ws) => {
 
 const str = (v: unknown, max = 20000) => (typeof v === 'string' ? v.slice(0, max) : '');
 
-/** Les images jointes : seulement des formats d'image courants, et pas trop grosses. */
-function images(v: unknown): ImageAttachment[] {
+/** Les fichiers joints : les id rendus par /upload (rien d'autre). */
+function attachments(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
-  if (v.length > MAX_IMAGES) throw new Error(`이미지는 한 번에 ${MAX_IMAGES}장까지 보낼 수 있어요.`);
-  return v.map((i: Partial<ImageAttachment>) => {
-    if (!IMAGE_TYPES.includes(String(i?.mime)) || typeof i.data !== 'string') throw new Error('PNG, JPG, GIF, WEBP 이미지만 보낼 수 있어요.');
-    if (i.data.length * 0.75 > MAX_IMAGE_BYTES) throw new Error(`이미지 하나는 ${MAX_IMAGE_BYTES / 1024 / 1024}MB까지예요.`);
-    return { name: str(i.name, 120) || 'image', mime: String(i.mime), data: i.data };
-  });
+  if (v.length > MAX_ATTACHMENTS) throw new Error(`파일은 한 번에 ${MAX_ATTACHMENTS}개까지 보낼 수 있어요.`);
+  return v.filter((id): id is string => typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id));
 }
 
 async function handle(m: ClientMsg, send: (m: ServerMsg) => void) {
   switch (m.t) {
     case 'start':
-      await bureau.start(str(m.prompt), images(m.images));
+      await bureau.start(str(m.prompt), attachments(m.attachments));
       break;
     case 'say':
-      bureau.say(str(m.text), images(m.images));
+      await bureau.say(str(m.text), attachments(m.attachments));
       break;
     case 'stop':
       bureau.stop();

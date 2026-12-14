@@ -330,7 +330,7 @@ export function FileActions({ files, missionId, disabled, send }: { files: Retur
           <span className="file-icon"><Icon name={fileIcon(f.ext)} size={16} /></span>
           <div className="file-id">
             <b title={f.path}>{f.name}</b>
-            <span className="small muted">{fmtSize(f.size)} · 작성: {f.by === 'chef' ? 'Max' : agents[f.by]?.name ?? '팀'}</span>
+            <span className="small muted">{fmtSize(f.size)}{f.by === 'me' ? '' : ` · 작성: ${f.by === 'chef' ? 'Max' : agents[f.by]?.name ?? '팀'}`}</span>
           </div>
           {!disabled && (f.ext === 'html' || f.ext === 'htm') && (
             <button className="btn small primary" onClick={() => { sfx('open'); useOffice.setState({ modal: { kind: 'preview', missionId, file: f.path } }); }}>사이트 보기</button>

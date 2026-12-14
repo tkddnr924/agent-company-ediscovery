@@ -32,6 +32,10 @@ export interface MissionInfo {
   model?: string;
   stats: MissionStats;
   files: FileInfo[];
+  /** les fichiers joints par l'utilisateur (dans « 첨부/ », archives décompressées comprises), au plus MAX_ATTACHED_LIST */
+  attachments?: FileInfo[];
+  /** le nombre total de fichiers joints (la liste ci-dessus peut être coupée) */
+  attached?: number;
   /** le dernier message du chef, une fois la mission rendue */
   final?: string;
 }
@@ -94,18 +98,31 @@ export interface Settings {
   permission: 'auto' | 'ask';
 }
 
-/** Une image jointe à un message pour Max (base64 sans l'en-tête « data: »). */
-export interface ImageAttachment { name: string; mime: string; data: string }
+/**
+ * Un fichier joint, envoyé par POST /upload?name=… avant le message. Il attend sur le serveur jusqu'à
+ * l'envoi (« attachments » = ces id). Une archive (zip, 7z, rar, tar) est décompressée dès la réception.
+ */
+export interface Upload {
+  id: string;
+  name: string;
+  size: number;
+  kind: 'image' | 'archive' | 'file';
+  /** archive : le nombre de fichiers décompressés */
+  files?: number;
+  /** archive : pourquoi elle n'a pas pu être décompressée (le fichier reste joint) */
+  error?: string;
+  /** archive chiffrée : le mot de passe se donne par POST /upload/unlock?id=… (corps = le mot de passe) */
+  locked?: boolean;
+}
 
-/** Les formats d'image acceptés, et les limites d'un envoi. */
-export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-export const MAX_IMAGES = 6;
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_ATTACHMENTS = 10;
+export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
+export const MAX_ATTACHED_LIST = 500;
 
 // ── Navigateur → serveur ──
 export type ClientMsg =
-  | { t: 'start'; prompt: string; images?: ImageAttachment[] }
-  | { t: 'say'; text: string; images?: ImageAttachment[] }
+  | { t: 'start'; prompt: string; attachments?: string[] }
+  | { t: 'say'; text: string; attachments?: string[] }
   | { t: 'stop' }
   | { t: 'answer'; requestId: string; allow: boolean }
   | { t: 'new' }

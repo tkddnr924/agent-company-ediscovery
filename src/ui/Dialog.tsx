@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ROLES } from '../../shared/activity.ts';
-import { IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGES, type ImageAttachment } from '../../shared/protocol.ts';
+import { MAX_ATTACHMENTS, MAX_UPLOAD_BYTES, type Upload } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { world } from '../engine/instance.ts';
 import { robotSprite } from '../engine/robots.ts';
 import { useOffice } from '../state/store.ts';
-import { Icon } from './icons.tsx';
+import { fmtSize } from './format.ts';
+import { fileIcon, Icon } from './icons.tsx';
 import { tidy } from './tidy.ts';
 
 const stripMd = (s: string) =>
@@ -122,6 +123,30 @@ export function AskBar() {
   );
 }
 
+/** Un fichier joint dans la zone de saisie : il part au serveur tout de suite (les archives y sont décompressées). */
+interface Pending { key: number; name: string; size: number; preview?: string; abort: AbortController; up?: Upload; error?: string; unlocking?: boolean }
+
+let pendingSeq = 0;
+
+/** Envoie un fichier au pont (corps brut) : il le garde jusqu'au message. */
+async function uploadFile(file: File, signal: AbortSignal): Promise<Upload> {
+  const r = await fetch(`/upload?name=${encodeURIComponent(file.name || 'file')}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file, signal,
+  });
+  const j = await r.json().catch(() => ({})) as Partial<Upload> & { error?: string };
+  if (!r.ok) throw new Error(j.error || '파일을 올리지 못했어요.');
+  return j as Upload;
+}
+
+/** La petite ligne sous le nom d'un fichier joint. */
+function pendingInfo(p: Pending) {
+  if (p.error) return p.error;
+  if (!p.up) return '올리는 중…';
+  if (p.up.locked) return `${p.up.error} 암호를 넣으면 풀어요.`;
+  if (p.up.kind === 'archive') return p.up.error ? `압축 해제 실패 · ${p.up.error}` : `압축 풀림 · 파일 ${p.up.files ?? 0}개`;
+  return fmtSize(p.size);
+}
+
 function Composer() {
   const mission = useOffice((s) => s.mission);
   const busy = useOffice((s) => s.busySince !== null);
@@ -130,30 +155,82 @@ function Composer() {
   const draft = useOffice((s) => s.draft);
   const demo = useOffice((s) => s.connection === 'demo');
   const [text, setText] = useState('');
-  const [images, setImages] = useState<ImageAttachment[]>([]);
+  const [items, setItems] = useState<Pending[]>([]);
   const [dragging, setDragging] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const noAttach = replaying || demo;
 
-  /** Joindre des images (bouton, coller, glisser-déposer) : PNG, JPG, GIF, WEBP, 5 Mo et 6 images au plus. */
-  const addImages = async (files: File[]) => {
+  const patch = (key: number, p: Partial<Pending>) => setItems((cur) => cur.map((it) => (it.key === key ? { ...it, ...p } : it)));
+
+  /** Joindre des fichiers (bouton, coller, glisser-déposer n'importe où) : tout type, archives décompressées par le pont. */
+  const addFiles = (files: File[]) => {
+    if (noAttach || !files.length) return;
     const { toast } = useOffice.getState();
-    const picked = files.filter((f) => f.type.startsWith('image/'));
-    if (!picked.length) return;
-    const ok = picked.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= MAX_IMAGE_BYTES);
-    if (ok.length < picked.length) toast('error', `PNG, JPG, GIF, WEBP 이미지만, 한 장에 ${MAX_IMAGE_BYTES / 1024 / 1024}MB까지 붙일 수 있어요.`);
-    const read = await Promise.all(ok.map(async (f): Promise<ImageAttachment> => {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      let bin = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      return { name: f.name || 'image', mime: f.type, data: btoa(bin) };
-    }));
-    setImages((cur) => {
-      const next = [...cur, ...read];
-      if (next.length > MAX_IMAGES) toast('error', `이미지는 한 번에 ${MAX_IMAGES}장까지 보낼 수 있어요.`);
-      return next.slice(0, MAX_IMAGES);
-    });
+    const room = Math.max(0, MAX_ATTACHMENTS - items.length);
+    if (files.length > room) toast('error', `파일은 한 번에 ${MAX_ATTACHMENTS}개까지 보낼 수 있어요.`);
+    for (const file of files.slice(0, room)) {
+      if (file.size > MAX_UPLOAD_BYTES) { toast('error', `${file.name}: 파일 하나는 ${MAX_UPLOAD_BYTES / 1024 ** 3}GB까지 보낼 수 있어요.`); continue; }
+      const key = ++pendingSeq;
+      const abort = new AbortController();
+      const preview = file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(file.name) ? URL.createObjectURL(file) : undefined;
+      setItems((cur) => [...cur, { key, name: file.name || 'file', size: file.size, preview, abort }]);
+      uploadFile(file, abort.signal).then(
+        (up) => patch(key, { up }),
+        (e: unknown) => { if (!abort.signal.aborted) patch(key, { error: e instanceof Error && e.message !== 'Failed to fetch' ? e.message : '파일을 올리지 못했어요.' }); },
+      );
+    }
   };
+  const addRef = useRef(addFiles);
+  addRef.current = addFiles;
+
+  /** Le mot de passe d'une archive chiffrée : le pont la décompresse avec, sans le garder. */
+  const unlock = async (p: Pending, password: string) => {
+    if (!p.up || !password) return;
+    patch(p.key, { unlocking: true });
+    try {
+      const r = await fetch(`/upload/unlock?id=${p.up.id}`, { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: password });
+      const j = await r.json().catch(() => ({})) as Partial<Upload> & { error?: string };
+      if (!r.ok) throw new Error(j.error || '암호를 확인하지 못했어요.');
+      patch(p.key, { up: j as Upload, unlocking: false });
+    } catch (e) {
+      patch(p.key, { unlocking: false });
+      useOffice.getState().toast('error', e instanceof Error ? e.message : '암호를 확인하지 못했어요.');
+    }
+  };
+
+  const remove = (p: Pending) => {
+    p.abort.abort();
+    if (p.preview) URL.revokeObjectURL(p.preview);
+    // déjà reçu : le pont l'oublie tout de suite
+    if (p.up) void fetch(`/upload?id=${p.up.id}`, { method: 'DELETE' }).catch(() => {});
+    setItems((cur) => cur.filter((it) => it.key !== p.key));
+  };
+
+  // Glisser des fichiers n'importe où dans la fenêtre : ils vont dans la zone de saisie
+  // (sinon le navigateur ouvrirait le fichier à la place du bureau).
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+    const over = (e: DragEvent) => { if (!hasFiles(e)) return; e.preventDefault(); setDragging(true); };
+    const leave = (e: DragEvent) => { if (!e.relatedTarget) setDragging(false); };
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      setDragging(false);
+      const dt = e.dataTransfer!;
+      const folders = new Set([...dt.items].map((i) => i.webkitGetAsEntry()).filter((en) => en?.isDirectory).map((en) => en!.name));
+      if (folders.size) useOffice.getState().toast('error', '폴더는 바로 넣을 수 없어요. 압축(zip, 7z)해서 넣어 주세요.');
+      addRef.current([...dt.files].filter((f) => !folders.has(f.name)));
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+    };
+  }, []);
 
   // un exemple choisi ailleurs (ou « demander une retouche ») remplit la zone de texte
   useEffect(() => {
@@ -168,33 +245,44 @@ function Composer() {
     ? 'Max에게 원하는 걸 말해 주세요… (예: Purview에서 직원 3명 메일에 법적 보존 거는 절차 정리해 줘)'
     : mode === 'steer' ? 'Max에게 덧붙일 말이 있나요? 다음 단계 사이에 읽을 거예요.' : 'Max에게 수정을 부탁하거나… 새 미션을 시작해 보세요.';
 
-  const canSend = (!!text.trim() || images.length > 0) && !replaying;
+  const uploading = items.some((p) => (!p.up && !p.error) || p.unlocking);
+  const ready = items.filter((p) => p.up);
+  const canSend = (!!text.trim() || ready.length > 0) && !uploading && !replaying;
   const submit = () => {
     if (!canSend) return;
     const t = text.trim();
     sfx('send');
-    const imgs = images.length ? images : undefined;
-    if (mode === 'new') send({ t: 'start', prompt: t, images: imgs });
-    else send({ t: 'say', text: t, images: imgs });
+    const attachments = ready.length ? ready.map((p) => p.up!.id) : undefined;
+    if (mode === 'new') send({ t: 'start', prompt: t, attachments });
+    else send({ t: 'say', text: t, attachments });
+    for (const p of items) if (p.preview) URL.revokeObjectURL(p.preview);
     setText('');
-    setImages([]);
+    setItems([]);
   };
 
   return (
-    <div
-      className={`composer ${dragging ? 'dragging' : ''}`}
-      onDragOver={(e) => { if (!replaying && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
-      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); if (!replaying) void addImages([...e.dataTransfer.files]); }}
-    >
-      {images.length > 0 && (
+    <div className={`composer ${dragging && !noAttach ? 'dragging' : ''}`}>
+      {dragging && !noAttach && <div className="drop-hint"><Icon name="paperclip" size={14} />여기에 놓으면 첨부돼요. zip, 7z는 자동으로 풀어요.</div>}
+      {items.length > 0 && (
         <div className="attachments">
-          {images.map((img, i) => (
-            <figure key={i} className="attachment" title={img.name}>
-              <img src={`data:${img.mime};base64,${img.data}`} alt={img.name} />
-              <button aria-label={`${img.name} 빼기`} onClick={() => setImages((cur) => cur.filter((_, j) => j !== i))}><Icon name="x" size={12} /></button>
+          {items.map((p) => (p.preview && !p.error ? (
+            <figure key={p.key} className={`attachment ${p.up ? '' : 'loading'}`} title={p.name}>
+              <img src={p.preview} alt={p.name} />
+              <button aria-label={`${p.name} 빼기`} onClick={() => remove(p)}><Icon name="x" size={12} /></button>
             </figure>
-          ))}
+          ) : (
+            <div key={p.key} className={`attachment chip ${p.up ? '' : 'loading'} ${p.up?.locked ? 'locked' : p.error || p.up?.error ? 'failed' : ''}`} title={p.name}>
+              <span className="file-icon"><Icon name={p.up?.locked ? 'lock' : fileIcon(p.name.split('.').pop()?.toLowerCase() ?? '')} size={15} /></span>
+              <span className="chip-id"><b>{p.name}</b><span>{pendingInfo(p)}</span></span>
+              {p.up?.locked && (
+                <form className="unlock" onSubmit={(e) => { e.preventDefault(); void unlock(p, String(new FormData(e.currentTarget).get('pw') ?? '')); }}>
+                  <input name="pw" type="password" placeholder="압축 암호" autoComplete="off" autoFocus disabled={p.unlocking} aria-label={`${p.name} 암호`} />
+                  <button type="submit" className="btn small primary" disabled={p.unlocking}>{p.unlocking ? '푸는 중…' : '풀기'}</button>
+                </form>
+              )}
+              <button aria-label={`${p.name} 빼기`} onClick={() => remove(p)}><Icon name="x" size={12} /></button>
+            </div>
+          )))}
         </div>
       )}
       <div className="composer-row">
@@ -206,20 +294,20 @@ function Composer() {
           disabled={replaying}
           onChange={(e) => setText(e.target.value)}
           onPaste={(e) => {
-            const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
-            if (files.length) { e.preventDefault(); void addImages(files); }
+            const files = [...e.clipboardData.files];
+            if (files.length) { e.preventDefault(); addFiles(files); }
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }}
         />
-        <input ref={picker} type="file" accept={IMAGE_TYPES.join(',')} multiple hidden onChange={(e) => { void addImages([...(e.target.files ?? [])]); e.target.value = ''; }} />
-        <button className="mic" title="이미지 첨부 (붙여넣기, 끌어다 놓기도 돼요)" aria-label="이미지 첨부" disabled={replaying} onClick={() => picker.current?.click()}>
+        <input ref={picker} type="file" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
+        <button className="mic" title="파일 첨부: 이미지, 문서, zip·7z 압축 파일 (붙여넣기, 끌어다 놓기도 돼요)" aria-label="파일 첨부" disabled={noAttach} onClick={() => picker.current?.click()}>
           <Icon name="paperclip" size={18} />
         </button>
         {busy && !replaying ? (
           <>
-            {canSend && <button className="btn primary send" onClick={submit}><Icon name="arrowUp" size={15} />보내기</button>}
+            {(canSend || uploading) && <button className="btn primary send" disabled={!canSend} onClick={submit}><Icon name="arrowUp" size={15} />보내기</button>}
             <button className="btn stop" onClick={() => { sfx('click'); send({ t: 'stop' }); }}><Icon name="stop" size={14} />멈추기</button>
           </>
         ) : (
